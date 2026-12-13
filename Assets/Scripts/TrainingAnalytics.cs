@@ -27,6 +27,8 @@ namespace FpsPractice
                 return 0f;
             }
 
+            if (sorted.Count == 1) return sorted[0];
+
             sorted.Sort();
             if (percentile01 <= 0f) return sorted[0];
             if (percentile01 >= 1f) return sorted[sorted.Count - 1];

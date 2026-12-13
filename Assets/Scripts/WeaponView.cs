@@ -8,6 +8,7 @@ namespace FpsPractice
     public sealed class WeaponView : MonoBehaviour
     {
         [SerializeField] private Material[] materials = new Material[5];
+        [SerializeField] private Material[] armMaterials = new Material[3];
         [SerializeField] private float switchDuration = 0.25f;
         [SerializeField] private float bobDistance = 0.008f;
         [SerializeField] private float swayAmount = 0.35f;
@@ -15,6 +16,10 @@ namespace FpsPractice
         private GameObject rifle;
         private GameObject sidearm;
         private GameObject activeModel;
+        private FirstPersonRig rifleRig;
+        private FirstPersonRig sidearmRig;
+        private FirstPersonRig activeRig;
+        private float inspectUntil;
         private WeaponModelKind currentKind;
         private float switchStarted;
         private float recoilKick;
@@ -41,11 +46,20 @@ namespace FpsPractice
                 return;
             }
 
-            rifle = CreateModel("Vanguard Rifle View", WeaponModelFactory.BuildRifle());
-            sidearm = CreateModel("Precision Sidearm View", WeaponModelFactory.BuildSidearm());
+            rifle = CreateModel("Vanguard Rifle View", WeaponModelKind.Rifle, WeaponModelFactory.BuildRifle());
+            sidearm = CreateModel("Precision Sidearm View", WeaponModelKind.Sidearm, WeaponModelFactory.BuildSidearm());
             rifle.SetActive(false);
             sidearm.SetActive(false);
         }
+
+        public void ConfigureArmMaterials(Material[] slots)
+        {
+            armMaterials = slots;
+            if (rifleRig != null) rifleRig.Build(WeaponModelKind.Rifle, armMaterials);
+            if (sidearmRig != null) sidearmRig.Build(WeaponModelKind.Sidearm, armMaterials);
+        }
+
+        public FirstPersonRig ActiveRig { get { return activeRig; } }
 
         public void ConfigureMaterials(Material[] slots)
         {
@@ -59,6 +73,7 @@ namespace FpsPractice
             if (rifle != null) rifle.SetActive(kind == WeaponModelKind.Rifle);
             if (sidearm != null) sidearm.SetActive(kind == WeaponModelKind.Sidearm);
             activeModel = kind == WeaponModelKind.Rifle ? rifle : sidearm;
+            activeRig = kind == WeaponModelKind.Rifle ? rifleRig : sidearmRig;
             switchStarted = CurrentTime;
             recoilKick = 0f;
             reloadProgress = 0f;
@@ -87,6 +102,14 @@ namespace FpsPractice
                 ? new Vector3(0f, 0.005f, 0.52f)
                 : new Vector3(0f, 0.035f, 0.235f);
             return activeModel.transform.TransformPoint(localMuzzle);
+        }
+
+        private void Update()
+        {
+            if (Input.GetKeyDown(InputBindings.GetKey(InputAction.Inspect)) && (settings == null || settings.CanUseGameplayInput))
+            {
+                inspectUntil = CurrentTime + 1.5f;
+            }
         }
 
         private void LateUpdate()
@@ -145,9 +168,24 @@ namespace FpsPractice
                 baseRotation.x + swayY + reloadDip * 65f,
                 baseRotation.y + swayX,
                 baseRotation.z - swayX * 0.5f);
+            if (activeRig != null)
+            {
+                WeaponAnimationState state = GetAnimationState(progress, speed);
+                activeRig.UpdatePose(state, reloadProgress, progress, aimBlend, CurrentTime, Time.deltaTime);
+            }
         }
 
-        private GameObject CreateModel(string modelName, Mesh mesh)
+        private WeaponAnimationState GetAnimationState(float equipProgress, float speed)
+        {
+            if (equipProgress < 0.999f) return WeaponAnimationState.Equip;
+            if (CurrentTime < inspectUntil) return WeaponAnimationState.Inspect;
+            if (reloadProgress > 0.001f && reloadProgress < 0.999f) return WeaponAnimationState.Reload;
+            if (recoilKick > 0.003f) return WeaponAnimationState.Fire;
+            if (aimBlend > 0.5f) return WeaponAnimationState.ADS;
+            return speed > 0.2f ? WeaponAnimationState.Move : WeaponAnimationState.Idle;
+        }
+
+        private GameObject CreateModel(string modelName, WeaponModelKind kind, Mesh mesh)
         {
             GameObject model = new GameObject(modelName);
             model.layer = 8;
@@ -160,6 +198,10 @@ namespace FpsPractice
             renderer.receiveShadows = false;
             renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
             renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+            FirstPersonRig rig = model.AddComponent<FirstPersonRig>();
+            rig.Build(kind, armMaterials);
+            if (kind == WeaponModelKind.Rifle) rifleRig = rig;
+            else sidearmRig = rig;
             return model;
         }
     }

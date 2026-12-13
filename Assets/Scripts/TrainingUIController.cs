@@ -31,6 +31,7 @@ namespace FpsPractice
         public int LiveTextCount;
         public int PanelCount;
         public int ButtonCount;
+        public GameObject SummaryPanel { get { return summaryPage; } }
 
         private readonly List<Text> textElements = new List<Text>();
 
@@ -74,7 +75,7 @@ namespace FpsPractice
 
             session = GetComponent<PracticeSession>();
             CacheOptionalSessionApi();
-            uiFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
             BuildCanvas();
             BuildLivePage();
@@ -101,7 +102,7 @@ namespace FpsPractice
             SynchronizeSummaryPage();
 
             bool sessionSummaryVisible = session != null && session.ShowSummary;
-            if (!sessionSummaryVisible && Input.GetKeyDown(KeyCode.F7))
+            if (!sessionSummaryVisible && Input.GetKeyDown(InputBindings.GetKey(InputAction.UiPage)))
             {
                 CycleStandardPage();
             }
@@ -116,7 +117,7 @@ namespace FpsPractice
 
         public void ConfigureFonts(Font font)
         {
-            uiFont = font != null ? font : Resources.GetBuiltinResource<Font>("Arial.ttf");
+            uiFont = font != null ? font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             for (int i = 0; i < textElements.Count; i++)
             {
                 if (textElements[i] != null)
@@ -328,7 +329,7 @@ namespace FpsPractice
 
         private void EnsureEventSystem()
         {
-            if (UnityEngine.Object.FindObjectOfType<EventSystem>() != null)
+            if (UnityEngine.Object.FindAnyObjectByType<EventSystem>() != null)
             {
                 return;
             }
@@ -675,7 +676,7 @@ namespace FpsPractice
             viewportImage.color = ViewportColor;
             viewportImage.raycastTarget = true;
             Mask mask = viewportObject.AddComponent<Mask>();
-            mask.showGraphic = true;
+            mask.showMaskGraphic = true;
 
             ScrollRect scrollRect = viewportObject.AddComponent<ScrollRect>();
             scrollRect.viewport = viewport;

@@ -128,7 +128,12 @@ namespace FpsPractice
 
             if (Input.GetKeyDown(KeyCode.Alpha1)) SwitchWeapon(0);
             else if (Input.GetKeyDown(KeyCode.Alpha2)) SwitchWeapon(1);
-            else if (Input.GetKeyDown(KeyCode.Q)) SwitchWeapon((currentIndex + 1) % WeaponCount);
+            else if (WeaponCount > 0 && Input.GetKeyDown(InputBindings.GetKey(InputAction.NextWeapon))) SwitchWeapon((currentIndex + 1) % WeaponCount);
+
+            if (WeaponCount > 0 && Input.GetKeyDown(InputBindings.GetKey(InputAction.PreviousWeapon)))
+            {
+                SwitchWeapon((currentIndex - 1 + WeaponCount) % WeaponCount);
+            }
 
             float scroll = Input.mouseScrollDelta.y;
             if (Mathf.Abs(scroll) > 0.01f && WeaponCount > 0)
@@ -142,7 +147,7 @@ namespace FpsPractice
                 return;
             }
 
-            if (Input.GetKeyDown(KeyCode.R))
+            if (Input.GetKeyDown(InputBindings.GetKey(InputAction.Reload)))
             {
                 bool wasReloading = CurrentState.IsReloading;
                 CurrentState.BeginReload(TimeNow);
@@ -163,6 +168,11 @@ namespace FpsPractice
         {
             bool wantsAim = canUseInput && Input.GetMouseButton(1) && !IsSwitching && !IsReloading;
             aimBlend = Mathf.MoveTowards(aimBlend, wantsAim ? 1f : 0f, adsTransitionSpeed * Time.deltaTime);
+            if (settings != null)
+            {
+                defaultFieldOfView = settings.FieldOfView;
+            }
+
             if (viewCamera != null)
             {
                 viewCamera.fieldOfView = Mathf.Lerp(defaultFieldOfView, adsFieldOfView, aimBlend);
@@ -175,6 +185,11 @@ namespace FpsPractice
                 {
                     weaponView.SetReloadProgress(CurrentState.GetReloadProgress(TimeNow));
                 }
+            }
+
+            if (feedback != null && CurrentState != null)
+            {
+                feedback.UpdateReloadProgress(CurrentState.GetReloadProgress(TimeNow));
             }
         }
 
@@ -241,13 +256,14 @@ namespace FpsPractice
                 if (targetSpawner.TryGetTarget(hitInfo.collider, out target))
                 {
                     TargetHitResult result = target.ApplyDamage(definition.Damage, hitInfo.point);
+                    float spawnTime = target.SpawnTime;
                     hit = true;
                     if (result.Killed)
                     {
                         targetSpawner.RespawnTarget(target);
                     }
 
-                    session.RegisterShot(result, TimeNow - target.SpawnTime);
+                    session.RegisterShot(result, TimeNow - spawnTime);
                 }
                 else
                 {

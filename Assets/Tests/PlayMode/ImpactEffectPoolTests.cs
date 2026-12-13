@@ -1,5 +1,6 @@
 using System.Collections;
 using NUnit.Framework;
+using UnityEngine.TestTools;
 using UnityEngine;
 
 namespace FpsPractice.Tests.PlayMode
@@ -24,6 +25,20 @@ namespace FpsPractice.Tests.PlayMode
         {
             if (host != null) Object.DestroyImmediate(host);
             if (material != null) Object.DestroyImmediate(material);
+        }
+
+        [UnityTest]
+        public IEnumerator Shell_StopsAtGroundAndRaisesEvent()
+        {
+            int landedCount = 0;
+            pool.ShellLanded += () => landedCount++;
+            pool.SpawnShell(new Vector3(0f, 2f, 0f), Vector3.right);
+            yield return new WaitForSeconds(1.6f);
+
+            Assert.AreEqual(1, landedCount);
+            Transform shell = host.transform.Find("Shell Casing 0");
+            Assert.NotNull(shell);
+            Assert.AreEqual(0.02f, shell.position.y, 0.001f);
         }
 
         [UnityTest]

@@ -9,6 +9,7 @@ namespace FpsPractice
         public float MaxHealth = 100f;
         public float CurrentHealth = 100f;
         public float SpawnTime { get; private set; }
+        public bool HasVisibleTime { get; private set; }
         public float LastHitTime { get; private set; }
         public PracticeSession Session { get; private set; }
         public bool HasBeenHit { get; private set; }
@@ -30,9 +31,19 @@ namespace FpsPractice
             MaxHealth = Mathf.Max(1f, health);
             CurrentHealth = MaxHealth;
             SpawnTime = spawnTime;
+            HasVisibleTime = false;
             LastHitTime = -100f;
             Session = trainingSession;
             HasBeenHit = false;
+        }
+
+        public void MarkVisible(float visibleTime)
+        {
+            if (!HasVisibleTime)
+            {
+                SpawnTime = visibleTime;
+                HasVisibleTime = true;
+            }
         }
 
         public TargetHitResult ApplyDamage(float baseDamage, Vector3 worldHitPoint)

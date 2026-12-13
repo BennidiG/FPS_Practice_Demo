@@ -18,8 +18,10 @@ namespace FpsPractice
         private readonly AimPathTracker aimPath = new AimPathTracker();
         private float trackingTime;
         private float onTargetTime;
+        private float nextHistorySaveTime;
+        private const float HistorySaveInterval = 1f;
         private TrainingRecord activeRecord;
-        private bool persistenceEnabled = true;
+        [SerializeField] private bool persistenceEnabled = true;
         private int currentScenarioIndex;
 
         public float TimeSeconds { get; private set; }
@@ -95,18 +97,18 @@ namespace FpsPractice
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.F6))
+            if (Input.GetKeyDown(InputBindings.GetKey(InputAction.Summary)))
             {
                 ToggleSummary();
             }
 
             if (ShowSummary)
             {
-                if (Input.GetKeyDown(KeyCode.F3))
+                if (Input.GetKeyDown(InputBindings.GetKey(InputAction.NextScenario)))
                 {
                     NextScenario();
                 }
-                else if (Input.GetKeyDown(KeyCode.F4))
+                else if (Input.GetKeyDown(InputBindings.GetKey(InputAction.ResetTraining)))
                 {
                     ResetSession();
                 }
@@ -135,12 +137,12 @@ namespace FpsPractice
                     }
                 }
 
-                if (Input.GetKeyDown(KeyCode.F3))
+                if (Input.GetKeyDown(InputBindings.GetKey(InputAction.NextScenario)))
                 {
                     NextScenario();
                 }
 
-                if (Input.GetKeyDown(KeyCode.F4) || Input.GetKeyDown(KeyCode.T))
+                if (Input.GetKeyDown(InputBindings.GetKey(InputAction.ResetTraining)) || Input.GetKeyDown(InputBindings.GetKey(InputAction.ResetTraining)))
                 {
                     ResetSession();
                 }
@@ -229,7 +231,7 @@ namespace FpsPractice
 
         public void RegisterShot(TargetHitResult result, float secondsSinceSpawn)
         {
-            metrics.RecordHit(result, secondsSinceSpawn);
+            metrics.RecordHit(result, Mathf.Max(0f, secondsSinceSpawn));
         }
 
         public void EndTraining()
@@ -317,7 +319,7 @@ namespace FpsPractice
         public string ExportTrainingData()
         {
             RecordTraining();
-            SaveHistoryFiles();
+            SaveHistoryFiles(true);
             return LastExportPath;
         }
 
@@ -326,7 +328,7 @@ namespace FpsPractice
             get { return Path.Combine(Application.persistentDataPath, "FpsPractice"); }
         }
 
-        private void SaveHistoryFiles()
+        private void SaveHistoryFiles(bool force = false)
         {
             if (!persistenceEnabled)
             {
@@ -334,6 +336,12 @@ namespace FpsPractice
                 return;
             }
 
+            if (!force && Time.unscaledTime < nextHistorySaveTime)
+            {
+                return;
+            }
+
+            nextHistorySaveTime = Time.unscaledTime + HistorySaveInterval;
             try
             {
                 Directory.CreateDirectory(ExportDirectory);
@@ -350,6 +358,7 @@ namespace FpsPractice
 
         private void LoadHistory()
         {
+            if (!persistenceEnabled) return;
             try
             {
                 string path = Path.Combine(ExportDirectory, "training-history.json");

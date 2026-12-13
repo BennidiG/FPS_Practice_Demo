@@ -67,7 +67,7 @@ namespace FpsPractice.Tests.EditMode
         public void PracticeScene_HasSplitControllerAndClosedBoundaries()
         {
             Scene scene = EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity", OpenSceneMode.Single);
-            MoveCamera player = Object.FindObjectOfType<MoveCamera>();
+            MoveCamera player = Object.FindAnyObjectByType<MoveCamera>();
             Assert.NotNull(player);
             Assert.NotNull(player.GetComponent<CharacterController>());
             Assert.NotNull(player.GetComponent<Initialization>());
@@ -86,9 +86,10 @@ namespace FpsPractice.Tests.EditMode
             Assert.NotNull(camera.GetComponent<PracticeHUD>());
             Assert.NotNull(camera.GetComponent<WeaponView>());
             Assert.NotNull(camera.GetComponent<FeedbackController>());
+            Assert.NotNull(camera.GetComponent<TrainingSettingsUI>());
             Assert.AreEqual(2, camera.GetComponent<WeaponController>().WeaponCount);
             Assert.AreEqual(4, camera.GetComponent<PracticeSession>().ScenarioCount);
-            RangeEnvironment range = Object.FindObjectOfType<RangeEnvironment>();
+            RangeEnvironment range = Object.FindAnyObjectByType<RangeEnvironment>();
             Assert.NotNull(range);
             Assert.AreEqual(9, range.MaterialCount);
 
@@ -116,8 +117,8 @@ namespace FpsPractice.Tests.EditMode
 
             Assert.GreaterOrEqual(Vector2.Distance(practice.anchoredPosition, start.anchoredPosition), 48f);
             Assert.GreaterOrEqual(Vector2.Distance(start.anchoredPosition, settings.anchoredPosition), 48f);
-            Assert.NotNull(Object.FindObjectOfType<ChangeScene>());
-            Assert.NotNull(Object.FindObjectOfType<Initialization>());
+            Assert.NotNull(Object.FindAnyObjectByType<ChangeScene>());
+            Assert.NotNull(Object.FindAnyObjectByType<Initialization>());
         }
 
         [TestCase("Assets/Scenes/StartScene.unity")]

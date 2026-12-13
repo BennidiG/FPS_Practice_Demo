@@ -35,6 +35,7 @@ namespace FpsPractice
         private WeaponController weapon;
         private TargetSpawner targetSpawner;
         private PracticeSession trainingSession;
+        private FeedbackController feedback;
         private Initialization settings;
         private LookAngles lookAngles;
         private Vector3 horizontalVelocity;
@@ -42,6 +43,7 @@ namespace FpsPractice
         private float recoilPitch;
         private float recoilYaw;
         private bool isCrouching;
+        private float footstepTimer;
 
         public float Pitch { get { return lookAngles.Pitch; } }
         public float Yaw { get { return lookAngles.Yaw; } }
@@ -54,6 +56,7 @@ namespace FpsPractice
             weapon = GetComponentInChildren<WeaponController>();
             targetSpawner = GetComponentInChildren<TargetSpawner>();
             trainingSession = GetComponentInChildren<PracticeSession>();
+            feedback = GetComponentInChildren<FeedbackController>();
             settings = GetComponent<Initialization>();
             if (cameraPivot == null)
             {
@@ -68,12 +71,13 @@ namespace FpsPractice
             lookAngles = new LookAngles(new Vector3(pitch, transform.localEulerAngles.y, 0f));
             characterController.height = StandingHeight;
             characterController.center = Vector3.up * (StandingHeight * 0.5f);
+            characterController.minMoveDistance = 0f;
             ApplyViewRotation();
         }
 
         private void Update()
         {
-            if (settings != null ? !settings.CanUseGameplayInput : Cursor.lockState != CursorLockMode.Locked)
+            if (settings != null && !settings.CanUseGameplayInput)
             {
                 return;
             }
@@ -96,14 +100,15 @@ namespace FpsPractice
                 sensitivity *= weapon.AimSensitivityMultiplier;
             }
             Vector2 lookInput = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y"));
-            float errorBefore = targetSpawner != null ? targetSpawner.GetMinimumAimError(transform.position, transform.forward) : 0f;
+            bool trackAim = lookInput.sqrMagnitude > 0.000001f && trainingSession != null && targetSpawner != null;
+            float errorBefore = trackAim ? targetSpawner.GetMinimumAimError(transform.position, transform.forward) : 0f;
             lookAngles.Apply(lookInput, sensitivity, new Vector2(mMinimumX, mMaximumX));
 
             float recovery = 1f - Mathf.Exp(-recoilRecovery * Time.deltaTime);
             recoilPitch = Mathf.Lerp(recoilPitch, 0f, recovery);
             recoilYaw = Mathf.Lerp(recoilYaw, 0f, recovery);
             ApplyViewRotation();
-            if (trainingSession != null && targetSpawner != null)
+            if (trackAim)
             {
                 float errorAfter = targetSpawner.GetMinimumAimError(transform.position, transform.forward);
                 float absoluteDelta = (Mathf.Abs(lookInput.x) + Mathf.Abs(lookInput.y)) * sensitivity;
@@ -138,7 +143,7 @@ namespace FpsPractice
             {
                 speed *= crouchMultiplier;
             }
-            else if (Input.GetKey(KeyCode.LeftShift) && input.y > 0.1f)
+            else if (Input.GetKey(InputBindings.GetKey(InputAction.Sprint)) && input.y > 0.1f)
             {
                 speed *= sprintMultiplier;
             }
@@ -154,7 +159,7 @@ namespace FpsPractice
                 verticalVelocity = -2f;
             }
 
-            if (grounded && !isCrouching && Input.GetKeyDown(KeyCode.Space))
+            if (grounded && !isCrouching && Input.GetKeyDown(InputBindings.GetKey(InputAction.Jump)))
             {
                 verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
             }
@@ -172,11 +177,25 @@ namespace FpsPractice
             {
                 verticalVelocity = 0f;
             }
+
+            if (grounded && characterController.velocity.magnitude > 1f)
+            {
+                footstepTimer -= Time.deltaTime;
+                if (footstepTimer <= 0f)
+                {
+                    if (feedback != null) feedback.PlayFootstep();
+                    footstepTimer = Mathf.Lerp(0.55f, 0.32f, Mathf.Clamp01(characterController.velocity.magnitude / 12f));
+                }
+            }
+            else
+            {
+                footstepTimer = 0.1f;
+            }
         }
 
         private void UpdateCrouchState()
         {
-            bool wantsCrouch = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.C);
+            bool wantsCrouch = Input.GetKey(InputBindings.GetKey(InputAction.Crouch));
             isCrouching = wantsCrouch || !CanStand();
 
             float height = isCrouching ? CrouchHeight : StandingHeight;

@@ -15,7 +15,7 @@
 - 每次 OnGUI 都重新拼接 HUD 字符串；
 - 命中停用时额外执行一次全局 Physics.SyncTransforms。
 
-因此，**没有再发现明显的、每次命中都必然产生的大型 CPU/GC 热点**。但当前机器没有 Unity 编辑器，不能据此保证所有设备上都没有帧率下降、物理耗时峰值或 GPU 卡顿。
+因此，**没有再发现明显的、每次命中都必然产生的大型 CPU/GC 热点**。Unity 原生测试已通过，但仍不能据此保证所有设备上都没有帧率下降、物理耗时峰值或 GPU 卡顿。
 
 ## 2. 已修复的性能问题
 
@@ -108,4 +108,4 @@ powershell -ExecutionPolicy Bypass -File Tools/performance-benchmark.ps1
 - 5 次运行时代码编译全部通过；
 - `git diff --check` 无空白错误。
 
-工程中的 28 个 Unity 原生测试仍需要在有 Unity 2021.3.8f1c1 的环境执行。实际性能验收还应结合 Unity Profiler、F8 面板和连续射击测试。
+工程中的 46 个 Unity 原生测试已在 Unity 6000.6.11f1 中全部通过。实际性能验收仍应结合 Unity Profiler、F8 面板和连续射击测试。

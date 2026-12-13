@@ -1,5 +1,6 @@
 using System.Collections;
 using NUnit.Framework;
+using UnityEngine.TestTools;
 using UnityEngine;
 
 namespace FpsPractice.Tests.PlayMode
@@ -38,7 +39,7 @@ namespace FpsPractice.Tests.PlayMode
         [TearDown]
         public void TearDown()
         {
-            ShootTarget[] targets = Object.FindObjectsOfType<ShootTarget>();
+            ShootTarget[] targets = Object.FindObjectsByType<ShootTarget>(FindObjectsSortMode.None);
             foreach (ShootTarget target in targets) Object.DestroyImmediate(target.gameObject);
             if (player != null) Object.DestroyImmediate(player);
             if (template != null) Object.DestroyImmediate(template);

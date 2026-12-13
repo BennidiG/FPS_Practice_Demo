@@ -10,6 +10,10 @@ namespace FpsPractice
         private const string MouseSensitivityKey = "FpsPractice.MouseCmPer360";
         private const string CountsPerCentimeterKey = "FpsPractice.CountsPerCentimeter";
         private const string MovementSpeedKey = "FpsPractice.MovementSpeed";
+        private const string FieldOfViewKey = "FpsPractice.FieldOfView";
+        private const string MasterVolumeKey = "FpsPractice.MasterVolume";
+        private const string CrosshairSizeKey = "FpsPractice.CrosshairSize";
+        private const string CrosshairColorKey = "FpsPractice.CrosshairColor";
 
         [SerializeField] private bool captureCursor = true;
         [SerializeField] private bool showSettings;
@@ -21,6 +25,57 @@ namespace FpsPractice
         public float CountsPerCentimeter { get; private set; }
         public float DegreesPerCount { get { return AimSensitivity.DegreesPerCount(MouseCmPer360, CountsPerCentimeter); } }
         public float MovementSpeed { get; private set; }
+        public float FieldOfView { get; private set; }
+        public float MasterVolume { get; private set; }
+        public float CrosshairSize { get; private set; }
+        public int CrosshairColorIndex { get; private set; }
+        public Color CrosshairColor
+        {
+            get
+            {
+                switch (CrosshairColorIndex)
+                {
+                    case 1: return new Color(0.2f, 1f, 0.35f, 0.95f);
+                    case 2: return new Color(0.15f, 0.85f, 1f, 0.95f);
+                    case 3: return new Color(1f, 1f, 1f, 0.95f);
+                    default: return new Color(1f, 0.2f, 0.2f, 0.9f);
+                }
+            }
+        }
+        private bool keyTab;
+        private InputAction? rebindAction;
+        private TrainingSettingsUI settingsUI;
+        private static readonly InputAction[] RebindableActions = {
+            InputAction.Jump, InputAction.Sprint, InputAction.Crouch, InputAction.Reload,
+            InputAction.Inspect, InputAction.NextScenario, InputAction.ResetTraining, InputAction.Summary,
+            InputAction.Performance, InputAction.Settings, InputAction.NextWeapon, InputAction.PreviousWeapon,
+            InputAction.UiPage
+        };
+        public void SetMouseCmPer360(float value) { MouseCmPer360 = AimSensitivity.SanitizeCmPer360(value); }
+        public void SetCountsPerCentimeter(float value) { CountsPerCentimeter = AimSensitivity.SanitizeCountsPerCentimeter(value); }
+        public void SetMovementSpeed(float value) { MovementSpeed = GameSettings.SanitizeMovementSpeed(value); }
+        public void SetFieldOfView(float value) { FieldOfView = Mathf.Clamp(value, 45f, 100f); }
+        public void SetMasterVolume(float value) { MasterVolume = Mathf.Clamp01(value); }
+        public void SetCrosshairSize(float value) { CrosshairSize = Mathf.Clamp(value, 2f, 24f); }
+        public void CycleCrosshairColor()
+        {
+            CrosshairColorIndex = (CrosshairColorIndex + 1) % 4;
+            SaveSettings();
+        }
+
+        public void ResetSettingsToDefaults()
+        {
+            MouseCmPer360 = AimSensitivity.DefaultCmPer360;
+            CountsPerCentimeter = AimSensitivity.CountsPerCentimeter;
+            MovementSpeed = GameSettings.DefaultMovementSpeed;
+            FieldOfView = 60f;
+            MasterVolume = 1f;
+            CrosshairSize = 8f;
+            CrosshairColorIndex = 0;
+            InputBindings.ResetToDefaults();
+            SaveSettings();
+        }
+
         public bool IsPaused { get; private set; }
         public bool SettingsVisible { get { return showSettings; } }
         public bool CapturedCursorThisFrame { get; private set; }
@@ -36,11 +91,18 @@ namespace FpsPractice
 
         private void Awake()
         {
+            settingsUI = GetComponentInChildren<TrainingSettingsUI>();
+            InputBindings.Load();
             MouseCmPer360 = AimSensitivity.SanitizeCmPer360(
                 PlayerPrefs.GetFloat(MouseSensitivityKey, AimSensitivity.DefaultCmPer360));
             MovementSpeed = GameSettings.SanitizeMovementSpeed(
                 PlayerPrefs.GetFloat(MovementSpeedKey, GameSettings.DefaultMovementSpeed));
-            CountsPerCentimeter = Mathf.Max(1f, PlayerPrefs.GetFloat(CountsPerCentimeterKey, AimSensitivity.CountsPerCentimeter));
+            CountsPerCentimeter = AimSensitivity.SanitizeCountsPerCentimeter(
+                PlayerPrefs.GetFloat(CountsPerCentimeterKey, AimSensitivity.CountsPerCentimeter));
+            FieldOfView = Mathf.Clamp(PlayerPrefs.GetFloat(FieldOfViewKey, 60f), 45f, 100f);
+            MasterVolume = Mathf.Clamp(PlayerPrefs.GetFloat(MasterVolumeKey, 1f), 0f, 1f);
+            CrosshairSize = Mathf.Clamp(PlayerPrefs.GetFloat(CrosshairSizeKey, 8f), 2f, 24f);
+            CrosshairColorIndex = Mathf.Clamp(PlayerPrefs.GetInt(CrosshairColorKey, 0), 0, 3);
             Application.targetFrameRate = Mathf.Max(30, targetFrameRate);
             initialized = true;
 
@@ -63,7 +125,7 @@ namespace FpsPractice
                 return;
             }
 
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (Input.GetKeyDown(InputBindings.GetKey(InputAction.Settings)))
             {
                 if (showSettings)
                 {
@@ -111,7 +173,12 @@ namespace FpsPractice
             PlayerPrefs.SetFloat(MouseSensitivityKey, MouseCmPer360);
             PlayerPrefs.SetFloat(CountsPerCentimeterKey, CountsPerCentimeter);
             PlayerPrefs.SetFloat(MovementSpeedKey, MovementSpeed);
+            PlayerPrefs.SetFloat(FieldOfViewKey, FieldOfView);
+            PlayerPrefs.SetFloat(MasterVolumeKey, MasterVolume);
+            PlayerPrefs.SetFloat(CrosshairSizeKey, CrosshairSize);
+            PlayerPrefs.SetInt(CrosshairColorKey, CrosshairColorIndex);
             PlayerPrefs.Save();
+            InputBindings.Save();
         }
 
         private void PauseAndShowSettings()
@@ -166,43 +233,106 @@ namespace FpsPractice
 
         private void OnGUI()
         {
-            if (!showSettings)
+            if (settingsUI != null || !showSettings)
             {
                 return;
             }
 
-            const float width = 420f;
-            const float height = 240f;
+            const float width = 460f;
+            const float height = 520f;
             GUI.BeginGroup(new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height));
             GUI.Box(new Rect(0f, 0f, width, height), "Practice Settings");
+            if (GUI.Button(new Rect(24f, 10f, 190f, 26f), "General")) keyTab = false;
+            if (GUI.Button(new Rect(246f, 10f, 190f, 26f), "Keys")) keyTab = true;
+            if (keyTab) DrawKeySettings();
+            else DrawGeneralSettings();
+            GUI.EndGroup();
+        }
 
-            GUI.Label(new Rect(24f, 42f, 240f, 24f), "cm per 360 degrees");
-            MouseCmPer360 = GUI.HorizontalSlider(
-                new Rect(210f, 48f, 150f, 24f), MouseCmPer360,
-                AimSensitivity.MinimumCmPer360, AimSensitivity.MaximumCmPer360);
-            GUI.Label(new Rect(24f, 68f, 380f, 24f), MouseCmPer360.ToString("0.0") + " cm | " + CountsPerCentimeter.ToString("0") + " counts/cm");
-
-            GUI.Label(new Rect(24f, 100f, 240f, 24f), "Movement speed");
-            MovementSpeed = GUI.HorizontalSlider(
-                new Rect(210f, 106f, 150f, 24f), MovementSpeed,
-                GameSettings.MinimumMovementSpeed, GameSettings.MaximumMovementSpeed);
-            GUI.Label(new Rect(24f, 126f, 360f, 24f), MovementSpeed.ToString("0.0"));
-
-            MouseCmPer360 = AimSensitivity.SanitizeCmPer360(MouseCmPer360);
-            MovementSpeed = GameSettings.SanitizeMovementSpeed(MovementSpeed);
-
-            if (GUI.Button(new Rect(24f, 174f, 170f, 40f), "Reset defaults"))
+        private void DrawGeneralSettings()
+        {
+            DrawSlider("cm per 360", MouseCmPer360, AimSensitivity.MinimumCmPer360, AimSensitivity.MaximumCmPer360, 50f, "0.0");
+            MouseCmPer360 = ReadSliderValue;
+            DrawSlider("counts/cm", CountsPerCentimeter, AimSensitivity.MinimumCountsPerCentimeter, AimSensitivity.MaximumCountsPerCentimeter, 100f, "0");
+            CountsPerCentimeter = ReadSliderValue;
+            DrawSlider("Movement speed", MovementSpeed, GameSettings.MinimumMovementSpeed, GameSettings.MaximumMovementSpeed, 150f, "0.0");
+            MovementSpeed = ReadSliderValue;
+            DrawSlider("Field of view", FieldOfView, 45f, 100f, 200f, "0");
+            FieldOfView = ReadSliderValue;
+            DrawSlider("Master volume", MasterVolume, 0f, 1f, 250f, "0%");
+            MasterVolume = ReadSliderValue;
+            DrawSlider("Crosshair size", CrosshairSize, 2f, 24f, 300f, "0");
+            CrosshairSize = ReadSliderValue;
+            string colorName = CrosshairColorIndex == 1 ? "Green" : CrosshairColorIndex == 2 ? "Cyan" : CrosshairColorIndex == 3 ? "White" : "Red";
+            if (GUI.Button(new Rect(246f, 350f, 190f, 28f), "Crosshair: " + colorName))
             {
-                MouseCmPer360 = AimSensitivity.DefaultCmPer360;
-                MovementSpeed = GameSettings.DefaultMovementSpeed;
+                CrosshairColorIndex = (CrosshairColorIndex + 1) % 4;
+                SaveSettings();
             }
 
-            if (GUI.Button(new Rect(216f, 174f, 180f, 40f), captureCursor ? "Resume" : "Close"))
+            if (GUI.Button(new Rect(24f, 456f, 190f, 42f), "Reset defaults"))
+            {
+                MouseCmPer360 = AimSensitivity.DefaultCmPer360;
+                CountsPerCentimeter = AimSensitivity.CountsPerCentimeter;
+                MovementSpeed = GameSettings.DefaultMovementSpeed;
+                FieldOfView = 60f;
+                MasterVolume = 1f;
+                CrosshairSize = 8f;
+                CrosshairColorIndex = 0;
+                InputBindings.ResetToDefaults();
+                SaveSettings();
+            }
+
+            if (GUI.Button(new Rect(246f, 456f, 190f, 42f), captureCursor ? "Resume" : "Close"))
             {
                 Resume();
             }
+        }
 
-            GUI.EndGroup();
+        private float ReadSliderValue;
+
+        private void DrawSlider(string label, float value, float minimum, float maximum, float y, string format)
+        {
+            GUI.Label(new Rect(24f, y, 210f, 24f), label);
+            ReadSliderValue = GUI.HorizontalSlider(new Rect(246f, y + 6f, 190f, 24f), value, minimum, maximum);
+            GUI.Label(new Rect(24f, y + 24f, 410f, 24f), label + ": " + ReadSliderValue.ToString(format));
+        }
+
+        private void DrawKeySettings()
+        {
+            if (rebindAction.HasValue && Event.current.type == EventType.KeyDown)
+            {
+                InputBindings.SetKey(rebindAction.Value, Event.current.keyCode);
+                rebindAction = null;
+                InputBindings.Save();
+                Event.current.Use();
+            }
+
+            for (int i = 0; i < RebindableActions.Length; i++)
+            {
+                InputAction action = RebindableActions[i];
+                int column = i % 2;
+                int row = i / 2;
+                string label = rebindAction == action ? "Press key..." : action + ": " + InputBindings.GetKey(action);
+                if (GUI.Button(new Rect(24f + column * 222f, 52f + row * 45f, 200f, 40f), label))
+                {
+                    rebindAction = action;
+                }
+            }
+
+            GUI.Label(new Rect(24f, 400f, 410f, 28f), rebindAction.HasValue
+                ? "Press a key to assign it."
+                : "Select an action, then press a key.");
+            if (GUI.Button(new Rect(24f, 456f, 190f, 42f), "Reset keys"))
+            {
+                InputBindings.ResetToDefaults();
+                InputBindings.Save();
+            }
+
+            if (GUI.Button(new Rect(246f, 456f, 190f, 42f), captureCursor ? "Resume" : "Close"))
+            {
+                Resume();
+            }
         }
 
         private static void CaptureCursor()

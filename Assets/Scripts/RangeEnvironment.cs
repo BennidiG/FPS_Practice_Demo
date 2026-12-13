@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using FpsPractice.Models;
 
 namespace FpsPractice
@@ -31,6 +32,11 @@ namespace FpsPractice
             }
 
             initialized = true;
+            if (InitializeExistingEnvironment())
+            {
+                return;
+            }
+
             if (materials == null || materials.Length < RangeModelFactory.MaterialSlotCount)
             {
                 Debug.LogError("RangeEnvironment requires nine materials: Floor, Wall, Metal, Accent, SafetyYellow, Rubber, Light, White and WarningRed.", this);
@@ -47,6 +53,35 @@ namespace FpsPractice
             CreateFacilityColliders();
             CreateLights();
             CreateSigns();
+            CreateReflectionProbe();
+        }
+
+        private bool InitializeExistingEnvironment()
+        {
+            if (transform.childCount == 0)
+            {
+                return false;
+            }
+
+            GeneratedEnvironment = transform.Find("Environment Geometry") != null
+                ? transform.Find("Environment Geometry").gameObject : null;
+            if (GeneratedEnvironment == null)
+            {
+                return false;
+            }
+
+            GeneratedColliderCount = 0;
+            GeneratedLightCount = 0;
+            generatedObjects.Clear();
+            for (int i = 0; i < transform.childCount; i++)
+            {
+                Transform child = transform.GetChild(i);
+                generatedObjects.Add(child.gameObject);
+                if (child.GetComponent<Collider>() != null) GeneratedColliderCount++;
+                if (child.GetComponent<Light>() != null) GeneratedLightCount++;
+            }
+
+            return true;
         }
 
         private void CreateEnvironmentMesh()
@@ -80,6 +115,20 @@ namespace FpsPractice
             CreateLight("Range Light Rear", new Vector3(0f, 5.8f, -18f));
         }
 
+        private void CreateReflectionProbe()
+        {
+            GameObject probeObject = CreateChild("Range Reflection Probe");
+            probeObject.isStatic = true;
+            probeObject.transform.localPosition = new Vector3(0f, 3.5f, -10f);
+            ReflectionProbe probe = probeObject.AddComponent<ReflectionProbe>();
+            probe.mode = ReflectionProbeMode.Baked;
+            probe.refreshMode = ReflectionProbeRefreshMode.OnAwake;
+            probe.resolution = 64;
+            probe.size = new Vector3(20f, 7f, 22f);
+            probe.center = Vector3.zero;
+            probe.intensity = 0.8f;
+        }
+
         private void CreateSigns()
         {
             CreateSign("Lane 01", "01", new Vector3(-6f, 4.3f, 0.72f), 72, new Color(0.1f, 0.8f, 0.9f, 1f));
@@ -92,6 +141,7 @@ namespace FpsPractice
         private void CreateLight(string objectName, Vector3 position)
         {
             GameObject lightObject = CreateChild(objectName);
+            lightObject.isStatic = true;
             lightObject.transform.localPosition = position;
             Light light = lightObject.AddComponent<Light>();
             light.type = LightType.Point;
@@ -109,7 +159,7 @@ namespace FpsPractice
             sign.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             TextMesh text = sign.AddComponent<TextMesh>();
             text.text = value;
-            Font font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             if (font != null)
             {
                 text.font = font;
@@ -138,7 +188,7 @@ namespace FpsPractice
         {
             GameObject child = new GameObject(objectName);
             child.transform.SetParent(transform, false);
-            child.hideFlags = HideFlags.DontSave;
+            child.hideFlags = HideFlags.None;
             generatedObjects.Add(child);
             return child;
         }

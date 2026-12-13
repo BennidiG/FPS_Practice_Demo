@@ -1,5 +1,6 @@
 using System.Collections;
 using NUnit.Framework;
+using UnityEngine.TestTools;
 using UnityEngine;
 
 namespace FpsPractice.Tests.PlayMode

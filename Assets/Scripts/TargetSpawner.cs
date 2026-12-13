@@ -166,6 +166,18 @@ namespace FpsPractice
             UpdateMotion(time);
         }
 
+        private void LateUpdate()
+        {
+            for (int i = 0; i < targets.Count; i++)
+            {
+                ShootTarget target = targets[i];
+                if (target != null && target.gameObject.activeSelf && !target.HasVisibleTime)
+                {
+                    target.MarkVisible(CurrentTime);
+                }
+            }
+        }
+
         public bool TryGetTarget(Collider collider, out ShootTarget target)
         {
             target = collider != null ? collider.GetComponentInParent<ShootTarget>() : null;
@@ -445,16 +457,16 @@ namespace FpsPractice
 
         public float GetMinimumAimError(Vector3 origin, Vector3 forward)
         {
-            float minimum = 180f;
+            float closestDot = -1f;
             for (int i = 0; i < targetCount; i++)
             {
                 ShootTarget target = targets[i];
                 if (target == null || !target.gameObject.activeSelf) continue;
-                float angle = Vector3.Angle(forward, (target.transform.position - origin).normalized);
-                if (angle < minimum) minimum = angle;
+                float dot = Vector3.Dot(forward, (target.transform.position - origin).normalized);
+                if (dot > closestDot) closestDot = dot;
             }
 
-            return minimum;
+            return closestDot < -1f ? 180f : Mathf.Acos(Mathf.Clamp(closestDot, -1f, 1f)) * Mathf.Rad2Deg;
         }
 
         public bool IsAimingAtTarget(Vector3 origin, Vector3 forward, float maximumAngle)

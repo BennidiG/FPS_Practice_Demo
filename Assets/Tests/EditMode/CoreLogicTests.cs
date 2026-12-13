@@ -10,8 +10,8 @@ namespace FpsPractice.Tests.EditMode
         [Test]
         public void Settings_ClampOutOfRangeValues()
         {
-            Assert.AreEqual(0.1f, GameSettings.SanitizeMouseSensitivity(-5f));
-            Assert.AreEqual(10f, GameSettings.SanitizeMouseSensitivity(100f));
+            Assert.AreEqual(5f, AimSensitivity.SanitizeCmPer360(-5f));
+            Assert.AreEqual(100f, AimSensitivity.SanitizeCmPer360(1000f));
             Assert.AreEqual(1f, GameSettings.SanitizeMovementSpeed(0f));
             Assert.AreEqual(20f, GameSettings.SanitizeMovementSpeed(50f));
         }
@@ -19,7 +19,7 @@ namespace FpsPractice.Tests.EditMode
         [Test]
         public void Settings_ReplaceNonFiniteValuesWithDefaults()
         {
-            Assert.AreEqual(GameSettings.DefaultMouseSensitivity, GameSettings.SanitizeMouseSensitivity(float.NaN));
+            Assert.AreEqual(AimSensitivity.DefaultCmPer360, AimSensitivity.SanitizeCmPer360(float.NaN));
             Assert.AreEqual(GameSettings.DefaultMovementSpeed, GameSettings.SanitizeMovementSpeed(float.PositiveInfinity));
         }
 
@@ -138,6 +138,9 @@ namespace FpsPractice.Tests.EditMode
         {
             Assert.AreEqual(0.12f, AimSensitivity.DegreesPerCount(30f), 0.0001f);
             Assert.AreEqual(0.06f, AimSensitivity.DegreesPerCount(30f, 200f), 0.0001f);
+            Assert.AreEqual(1000f, AimSensitivity.SanitizeCountsPerCentimeter(5000f));
+            Assert.AreEqual(1f, AimSensitivity.SanitizeCountsPerCentimeter(0f));
+            Assert.AreEqual(AimSensitivity.CountsPerCentimeter, AimSensitivity.SanitizeCountsPerCentimeter(float.NaN));
             Assert.AreEqual(5f, AimSensitivity.SanitizeCmPer360(0.01f));
             Assert.AreEqual(100f, AimSensitivity.SanitizeCmPer360(500f));
             Assert.AreEqual(30f, AimSensitivity.SanitizeCmPer360(float.NaN));
@@ -215,6 +218,8 @@ namespace FpsPractice.Tests.EditMode
             List<float> values = new List<float> { 400f, 100f, 300f, 200f };
             Assert.AreEqual(250f, TrainingAnalytics.Percentile(values, 0.5f), 0.001f);
             Assert.AreEqual(385f, TrainingAnalytics.Percentile(values, 0.95f), 0.001f);
+            Assert.AreEqual(250f, TrainingAnalytics.Percentile(new List<float> { 250f }, 0.5f), 0.001f);
+            Assert.AreEqual(250f, TrainingAnalytics.Percentile(new List<float> { 250f }, 0.95f), 0.001f);
             Assert.AreEqual(400f, values[0]);
 
             AimPathTracker tracker = new AimPathTracker();
@@ -247,6 +252,29 @@ namespace FpsPractice.Tests.EditMode
             Assert.AreEqual(first, repeat);
             Vector2 clamped = RecoilPattern.Evaluate(100000, 0.2f, 0.1f, WeaponModelKind.Rifle);
             Assert.AreEqual(RecoilPattern.Evaluate(9, 0.2f, 0.1f, WeaponModelKind.Rifle), clamped);
+        }
+
+        [Test]
+        public void TargetVisibleTime_IsOnlyAssignedOnce()
+        {
+            GameObject targetObject = new GameObject("Visible Time Target");
+            targetObject.AddComponent<BoxCollider>();
+            ShootTarget target = targetObject.AddComponent<ShootTarget>();
+            target.ConfigureForSpawn(100f, 2f);
+            Assert.IsFalse(target.HasVisibleTime);
+            target.MarkVisible(3f);
+            target.MarkVisible(9f);
+            Assert.AreEqual(3f, target.SpawnTime);
+            Object.DestroyImmediate(targetObject);
+        }
+
+        [Test]
+        public void InputBindings_DefaultsAndCustomKeys()
+        {
+            InputBindings.SetKey(InputAction.Jump, KeyCode.J);
+            Assert.AreEqual(KeyCode.J, InputBindings.GetKey(InputAction.Jump));
+            InputBindings.ResetToDefaults();
+            Assert.AreEqual(KeyCode.Space, InputBindings.GetKey(InputAction.Jump));
         }
 
         [Test]

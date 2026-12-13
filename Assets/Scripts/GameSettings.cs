@@ -4,17 +4,9 @@ namespace FpsPractice
 {
     public static class GameSettings
     {
-        public const float DefaultMouseSensitivity = 2f;
         public const float DefaultMovementSpeed = 8f;
-        public const float MinimumMouseSensitivity = 0.1f;
-        public const float MaximumMouseSensitivity = 10f;
         public const float MinimumMovementSpeed = 1f;
         public const float MaximumMovementSpeed = 20f;
-
-        public static float SanitizeMouseSensitivity(float value)
-        {
-            return Sanitize(value, DefaultMouseSensitivity, MinimumMouseSensitivity, MaximumMouseSensitivity);
-        }
 
         public static float SanitizeMovementSpeed(float value)
         {

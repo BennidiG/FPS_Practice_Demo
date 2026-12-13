@@ -1,5 +1,6 @@
 using System.Collections;
 using NUnit.Framework;
+using UnityEngine.TestTools;
 using UnityEngine;
 
 namespace FpsPractice.Tests.PlayMode
@@ -75,7 +76,7 @@ namespace FpsPractice.Tests.PlayMode
         {
             yield return null;
             Transform rifle = viewObject.transform.Find("Vanguard Rifle View");
-            int originalId = rifle.GetInstanceID();
+            EntityId originalId = rifle.GetEntityId();
 
             view.SwitchTo(WeaponModelKind.Sidearm);
             yield return null;
@@ -85,7 +86,7 @@ namespace FpsPractice.Tests.PlayMode
             Assert.AreEqual(5, sidearm.GetComponent<MeshFilter>().sharedMesh.subMeshCount);
 
             view.SwitchTo(WeaponModelKind.Rifle);
-            Assert.AreEqual(originalId, rifle.GetInstanceID());
+            Assert.AreEqual(originalId, rifle.GetEntityId());
         }
     }
 }

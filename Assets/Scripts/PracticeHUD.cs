@@ -40,7 +40,7 @@ namespace FpsPractice
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.F8))
+            if (Input.GetKeyDown(InputBindings.GetKey(InputAction.Performance)))
             {
                 showPerformance = !showPerformance;
                 frameCount = 0;
@@ -151,10 +151,11 @@ namespace FpsPractice
             }
 
             Color previousColor = GUI.color;
-            GUI.color = new Color(1f, 0.2f, 0.2f, 0.9f);
+            GUI.color = settings != null ? settings.CrosshairColor : new Color(1f, 0.2f, 0.2f, 0.9f);
             float x = Screen.width * 0.5f;
             float y = Screen.height * 0.5f;
-            float size = Mathf.Lerp(8f, 5f, weapon.AimBlend);
+            float configuredSize = settings != null ? settings.CrosshairSize : 8f;
+            float size = Mathf.Lerp(configuredSize, configuredSize * 0.625f, weapon.AimBlend);
             GUI.DrawTexture(new Rect(x - 1f, y - size, 2f, size * 2f), Texture2D.whiteTexture);
             GUI.DrawTexture(new Rect(x - size, y - 1f, size * 2f, 2f), Texture2D.whiteTexture);
             GUI.color = previousColor;

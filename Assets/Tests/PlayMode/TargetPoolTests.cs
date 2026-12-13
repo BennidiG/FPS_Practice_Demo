@@ -1,5 +1,6 @@
 using System.Collections;
 using NUnit.Framework;
+using UnityEngine.TestTools;
 using UnityEngine;
 
 namespace FpsPractice.Tests.PlayMode
@@ -9,6 +10,7 @@ namespace FpsPractice.Tests.PlayMode
         private GameObject player;
         private GameObject template;
         private CreateObject spawner;
+        private PracticeSession session;
 
         [SetUp]
         public void SetUp()
@@ -23,7 +25,7 @@ namespace FpsPractice.Tests.PlayMode
             player.SetActive(false);
             player.AddComponent<TargetSpawner>();
             player.AddComponent<WeaponController>();
-            player.AddComponent<PracticeSession>();
+            session = player.AddComponent<PracticeSession>();
             spawner = player.AddComponent<CreateObject>();
             spawner.ShootObj = template;
             player.GetComponent<WeaponController>().ConfigureLoadout(new[]
@@ -37,7 +39,7 @@ namespace FpsPractice.Tests.PlayMode
         [TearDown]
         public void TearDown()
         {
-            ShootTarget[] remainingTargets = Object.FindObjectsOfType<ShootTarget>();
+            ShootTarget[] remainingTargets = Object.FindObjectsByType<ShootTarget>(FindObjectsSortMode.None);
             foreach (ShootTarget target in remainingTargets)
             {
                 Object.DestroyImmediate(target.gameObject);
@@ -70,7 +72,7 @@ namespace FpsPractice.Tests.PlayMode
             Object.DestroyImmediate(environment);
 
             ShootTarget target = spawner.Targets[0];
-            int originalInstanceId = target.GetInstanceID();
+            EntityId originalInstanceId = target.GetEntityId();
             target.Place(new Vector3(0f, 0f, 5f), Quaternion.identity);
             target.MaxHealth = 1f;
             target.CurrentHealth = 1f;
@@ -81,7 +83,7 @@ namespace FpsPractice.Tests.PlayMode
             Assert.AreEqual(2, spawner.ShotsFired);
             Assert.AreEqual(1, spawner.TargetsHit);
             Assert.AreEqual(6, spawner.ActiveTargetCount);
-            Assert.AreEqual(originalInstanceId, spawner.Targets[0].GetInstanceID());
+            Assert.AreEqual(originalInstanceId, spawner.Targets[0].GetEntityId());
             Assert.Less(target.transform.position.z, 0f);
         }
 
@@ -90,13 +92,13 @@ namespace FpsPractice.Tests.PlayMode
         {
             yield return null;
             spawner.TryShoot(new Ray(Vector3.zero, Vector3.forward));
-            int originalInstanceId = spawner.Targets[0].GetInstanceID();
+            EntityId originalInstanceId = spawner.Targets[0].GetEntityId();
             spawner.ResetSession();
 
             Assert.AreEqual(0, spawner.ShotsFired);
             Assert.AreEqual(0, spawner.TargetsHit);
             Assert.AreEqual(6, spawner.ActiveTargetCount);
-            Assert.AreEqual(originalInstanceId, spawner.Targets[0].GetInstanceID());
+            Assert.AreEqual(originalInstanceId, spawner.Targets[0].GetEntityId());
         }
 
         [UnityTest]
@@ -143,6 +145,22 @@ namespace FpsPractice.Tests.PlayMode
                     }
                 }
             }
+        }
+        [UnityTest]
+        public IEnumerator ZeroDelayRespawn_PreservesReactionTime()
+        {
+            yield return null;
+            ShootTarget target = spawner.Targets[0];
+            float oldSpawnTime = session.TimeSeconds - 0.5f;
+            target.ConfigureForSpawn(1f, oldSpawnTime, session);
+            target.MarkVisible(oldSpawnTime);
+            target.Place(new Vector3(0f, 0f, 5f), Quaternion.identity);
+            target.MaxHealth = 1f;
+            target.CurrentHealth = 1f;
+            Physics.SyncTransforms();
+
+            Assert.IsTrue(spawner.TryShoot(new Ray(Vector3.zero, Vector3.forward)));
+            Assert.GreaterOrEqual(session.LastReactionMs, 400f);
         }
     }
 }

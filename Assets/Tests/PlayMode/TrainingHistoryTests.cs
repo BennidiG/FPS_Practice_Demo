@@ -1,5 +1,6 @@
 using System.Collections;
 using NUnit.Framework;
+using UnityEngine.TestTools;
 using UnityEngine;
 
 namespace FpsPractice.Tests.PlayMode
@@ -20,9 +21,12 @@ namespace FpsPractice.Tests.PlayMode
         {
             TrainingHistoryStore.Clear();
             host = new GameObject("Training History Test");
+            host.SetActive(false);
             PracticeSession session = host.AddComponent<PracticeSession>();
             session.PersistenceEnabled = false;
+            host.SetActive(true);
             yield return null;
+            Assert.AreEqual(0, TrainingHistoryStore.Records.Count);
 
             session.RegisterShot(true);
             session.ToggleSummary();

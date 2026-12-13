@@ -1,7 +1,7 @@
 # FPS Practice Demo 优化与验证报告
 
 更新日期：2026-11-16  
-工程：Unity 2021.3.8f1c1 / Built-in Render Pipeline / Legacy Input Manager
+工程：Unity 6000.6.11f1 / Built-in Render Pipeline / Legacy Input Manager
 
 ## 1. 模型与同步问题审查
 
@@ -97,7 +97,7 @@ powershell -ExecutionPolicy Bypass -File Tools/validate-five-times.ps1
 
 ## 7. Unity 原生验证与限制
 
-工程现有 **28 个 Unity 原生测试用例**，新增覆盖：
+工程现有 **46 个 Unity 原生测试用例**，新增覆盖：
 
 - 武器切换禁止射击和独立弹药；
 - 模型相机父子关系及旋转后局部坐标无漂移；
@@ -105,7 +105,7 @@ powershell -ExecutionPolicy Bypass -File Tools/validate-five-times.ps1
 - 程序化靶子网格与 MeshCollider 一致性；
 - 既有移动、重力、目标池、场景和资源回归。
 
-当前机器没有可用的 Unity 2021.3.8f1c1 编辑器，因此原生测试已写入但尚未执行。离线网格验证不能替代 Unity 中的材质、光照、裁剪、视角构图和实际射击画面验收。
+已使用 Unity 6000.6.11f1 完成原生测试，但材质、光照、裁剪、视角构图和实际射击画面仍需人工验收。
 
 请在 Unity 环境执行：
 

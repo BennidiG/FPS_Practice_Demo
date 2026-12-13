@@ -12,7 +12,6 @@ namespace FpsPractice
         [SerializeField] private int targetCount = 6;
         [SerializeField] private Vector2 spawnX = new Vector2(-8f, 8f);
         [SerializeField] private Vector2 spawnY = new Vector2(2f, 6f);
-        [SerializeField] private float spawnZ = -1f;
         [SerializeField] private Vector2 spawnDepth = new Vector2(-1f, -1f);
         [SerializeField] private float minimumSpacing = 1.5f;
         [SerializeField] private float minimumViewAngle = 4f;

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace FpsPractice
@@ -12,18 +13,22 @@ namespace FpsPractice
             public float Remaining;
             public float Duration;
             public bool Shell;
+            public bool SoundPlayed;
         }
 
         [SerializeField] private Material decalMaterial;
         [SerializeField] private Material shellMaterial;
         [SerializeField] private int decalCount = 24;
         [SerializeField] private int shellCount = 12;
+        [SerializeField] private LayerMask environmentLayers = 1 << 10;
 
         private Effect[] decals;
         private Effect[] shells;
         private int decalIndex;
         private int shellIndex;
         private Initialization settings;
+
+        public event Action ShellLanded;
 
         public int DecalCount { get { return decals != null ? decals.Length : 0; } }
         public int ShellCount { get { return shells != null ? shells.Length : 0; } }
@@ -63,6 +68,7 @@ namespace FpsPractice
             effect.Object.transform.localScale = new Vector3(0.012f, 0.012f, 0.035f);
             effect.Velocity = direction * 1.4f + Vector3.up * 1.1f;
             effect.Remaining = effect.Duration = 1.4f;
+            effect.SoundPlayed = false;
             effect.Object.SetActive(true);
         }
 
@@ -80,17 +86,46 @@ namespace FpsPractice
                 Effect effect = effects[i];
                 if (effect.Remaining <= 0f) continue;
                 effect.Remaining -= Time.deltaTime;
+                if (shell && effect.Velocity.sqrMagnitude > 0.000001f)
+                {
+                    Vector3 start = effect.Object.transform.position;
+                    Vector3 delta = effect.Velocity * Time.deltaTime;
+                    float distance = delta.magnitude;
+                    RaycastHit collision;
+                    if (Physics.SphereCast(start, 0.012f, delta / distance, out collision, distance, environmentLayers, QueryTriggerInteraction.Ignore))
+                    {
+                        effect.Object.transform.position = collision.point + collision.normal * 0.012f;
+                        effect.Velocity = Vector3.zero;
+                        if (!effect.SoundPlayed)
+                        {
+                            effect.SoundPlayed = true;
+                            if (ShellLanded != null) ShellLanded();
+                        }
+                    }
+                    else
+                    {
+                        effect.Velocity += Vector3.down * 5.5f * Time.deltaTime;
+                        effect.Object.transform.position += effect.Velocity * Time.deltaTime;
+                        effect.Object.transform.Rotate(effect.Velocity * 90f * Time.deltaTime, Space.Self);
+                    }
+
+                    if (effect.Object.transform.position.y <= 0.02f)
+                    {
+                        Vector3 landed = effect.Object.transform.position;
+                        landed.y = 0.02f;
+                        effect.Object.transform.position = landed;
+                        effect.Velocity = Vector3.zero;
+                        if (!effect.SoundPlayed)
+                        {
+                            effect.SoundPlayed = true;
+                            if (ShellLanded != null) ShellLanded();
+                        }
+                    }
+                }
+
                 if (effect.Remaining <= 0f)
                 {
                     effect.Object.SetActive(false);
-                    continue;
-                }
-
-                if (shell)
-                {
-                    effect.Velocity += Vector3.down * 5.5f * Time.deltaTime;
-                    effect.Object.transform.position += effect.Velocity * Time.deltaTime;
-                    effect.Object.transform.Rotate(effect.Velocity * 90f * Time.deltaTime, Space.Self);
                 }
             }
         }
