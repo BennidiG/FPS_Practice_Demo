@@ -32,6 +32,6 @@ public static class OfflineTestRunner
         }
 
         Console.WriteLine("Core logic: " + passed + " passed, " + failed + " failed.");
-        return failed == 0 && passed == 19 ? 0 : 1;
+        return failed == 0 && passed == 21 ? 0 : 1;
     }
 }

@@ -16,9 +16,10 @@ foreach ($platform in @('EditMode', 'PlayMode')) {
     $xml = Join-Path $results "$platform-results.xml"
     $log = Join-Path $results "$platform-unity.log"
     Write-Output "Running Unity $platform tests..."
-    & $UnityPath -batchmode -quit -projectPath $root -runTests -testPlatform $platform -testResults $xml -logFile $log
-    if ($LASTEXITCODE -ne 0) {
-        throw "Unity $platform tests exited with code $LASTEXITCODE. See $log"
+    $arguments = @('-batchmode', '-projectPath', $root, '-runTests', '-testPlatform', $platform, '-testResults', $xml, '-logFile', $log)
+    $process = Start-Process -FilePath $UnityPath -ArgumentList $arguments -Wait -PassThru -NoNewWindow
+    if ($process.ExitCode -ne 0) {
+        throw "Unity $platform tests exited with code $($process.ExitCode). See $log"
     }
     if (-not (Test-Path $xml)) {
         throw "Unity $platform tests did not produce $xml"

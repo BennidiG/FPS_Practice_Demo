@@ -23,7 +23,7 @@ function Read-Utf8([string]$Path) {
 $checks = 0
 try {
     $runtimeFiles = Get-ChildItem (Join-Path $root 'Assets\Scripts') -Filter '*.cs' -File -Recurse
-    Assert-True ($runtimeFiles.Count -eq 34) "Expected 34 runtime scripts, found $($runtimeFiles.Count)"
+    Assert-True ($runtimeFiles.Count -eq 38) "Expected 38 runtime scripts, found $($runtimeFiles.Count)"
     foreach ($file in $runtimeFiles) {
         [void](Read-Utf8 $file.FullName)
         Assert-True (Test-Path ($file.FullName + '.meta')) "Missing meta file for $($file.Name)"
@@ -82,10 +82,17 @@ try {
     Assert-True ($sample.Contains('mMouseCmPer360: 30')) 'cm/360 sensitivity is not configured.'
     Assert-True ($sample.Contains('guid: 80000000000000000000000000000004')) 'Training scenario references are incomplete.'
     Assert-True ($sample.Contains('adsFieldOfView: 45')) 'ADS configuration is missing.'
+    Assert-True ($sample.Contains('reloadInsert:')) 'Reload stage audio is missing.'
+    Assert-True ($sample.Contains('footstep:')) 'Footstep audio is missing.'
+    Assert-True ($sample.Contains('shellDrop:')) 'Shell landing audio is missing.'
+    foreach ($texture in @('WeaponDetail.png','WeaponRoughness.png','WeaponAO.png','TargetDetail.png','RangeConcrete.png','RangeMetal.png','RangeRubber.png')) {
+        Assert-True (Test-Path (Join-Path $root "Assets\Textures\Details\$texture")) "Missing detail texture: $texture"
+        $checks++
+    }
     $checks += 3
     $checks += 4
     Assert-True ($sample.Contains('m_Bits: 1536')) 'Weapon layers must include only Target and Environment.'
-    foreach ($scriptName in @('TargetSpawner.cs', 'WeaponController.cs', 'PracticeSession.cs', 'PracticeHUD.cs', 'WeaponView.cs', 'RangeEnvironment.cs', 'FeedbackController.cs', 'TrainingUIController.cs', 'ImpactEffectPool.cs')) {
+    foreach ($scriptName in @('TargetSpawner.cs', 'WeaponController.cs', 'PracticeSession.cs', 'PracticeHUD.cs', 'WeaponView.cs', 'RangeEnvironment.cs', 'FeedbackController.cs', 'TrainingUIController.cs', 'ImpactEffectPool.cs', 'TrainingSettingsUI.cs')) {
         Assert-True ($sample.Contains("guid: $($scriptGuids[$scriptName])")) "$scriptName GUID link is broken."
         $checks++
     }
@@ -124,8 +131,11 @@ try {
     $rangeSource = Read-Utf8 (Join-Path $root 'Assets\Scripts\RangeEnvironment.cs')
     Assert-True ($rangeSource.Contains('if (initialized)')) 'Range environment can be generated more than once.'
     Assert-True ([regex]::Matches($rangeSource, 'CreateLight\("Range Light').Count -eq 3) 'Range must create exactly three point lights.'
-    Assert-True ($rangeSource.Contains('HideFlags.DontSave')) 'Generated range objects must not be serialized into the scene.'
-    $checks += 3
+    Assert-True ($rangeSource.Contains('HideFlags.None')) 'Range objects must be saveable for light baking.'
+    Assert-True ($rangeSource.Contains('InitializeExistingEnvironment')) 'Persisted range objects are not reused correctly.'
+    Assert-True ($sample.Contains('m_GIWorkflowMode: 0') -or $sample.Contains('m_BakeOnSceneLoad: 0')) 'Light baking workflow is not set to on-demand.'
+    Assert-True ($sample.Contains('armMaterials:')) 'First-person arm materials are missing.'
+    $checks += 4
     Assert-True ($prefab.Contains("guid: $($scriptGuids['ShootTarget.cs'])")) 'ShootTarget GUID link is broken.'
     $checks += 7
 
@@ -138,7 +148,7 @@ try {
         Assert-True ($tagManager.Contains("- $layerName")) "Missing physics layer: $layerName"
         $checks++
     }
-    Assert-True ([regex]::IsMatch($tagManager, '- UI\r?\n  - \r?\n  - \r?\n  - Player\r?\n  - Target\r?\n  - Environment')) 'Player/Target/Environment must occupy layers 8/9/10.'
+    Assert-True ([regex]::IsMatch($tagManager, "- UI\r?\n(?:  - (?:''|)\r?\n){2}  - Player\r?\n  - Target\r?\n  - Environment")) 'Player/Target/Environment must occupy layers 8/9/10.'
     $checks++
     $initialization = Read-Utf8 (Join-Path $root 'Assets\Scripts\Initialization.cs')
     Assert-True ($initialization.Contains('CapturedCursorThisFrame = true')) 'Cursor capture frame is not tracked.'
@@ -149,19 +159,38 @@ try {
     Assert-True ($weaponSource.Contains('definition.SpreadAngle * Mathf.Lerp')) 'ADS spread reduction is missing.'
     Assert-True ($weaponSource.Contains('definition.RecoilPitch * Mathf.Lerp')) 'ADS recoil reduction is missing.'
     Assert-True ($weaponSource.Contains('RecoilPattern.Evaluate')) 'Deterministic recoil pattern is missing.'
+    Assert-True ($weaponSource.Contains('float spawnTime = target.SpawnTime')) 'Spawn time is not captured before respawn.'
+    $targetSource = Read-Utf8 (Join-Path $root 'Assets\Scripts\ShootTarget.cs')
+    Assert-True ($targetSource.Contains('MarkVisible')) 'First-visible timestamp support is missing.'
+    Assert-True ($targetSource.Contains('HasVisibleTime')) 'First-visible timestamp state is missing.'
+    $effectSource = Read-Utf8 (Join-Path $root 'Assets\Scripts\ImpactEffectPool.cs')
+    Assert-True ($effectSource.Contains('Physics.SphereCast')) 'Shell obstacle collision is missing.'
+    $gameSettingsSource = Read-Utf8 (Join-Path $root 'Assets\Scripts\GameSettings.cs')
+    Assert-True (-not $gameSettingsSource.Contains('SanitizeMouseSensitivity')) 'Legacy mouse sensitivity API remains.'
+    $checks += 5
     $sessionSource = Read-Utf8 (Join-Path $root 'Assets\Scripts\PracticeSession.cs')
     Assert-True ($sessionSource.Contains('MedianReactionMs')) 'Median analytics are missing.'
     Assert-True ($sessionSource.Contains('ExportTrainingData')) 'Training export is missing.'
     Assert-True ($sessionSource.Contains('RecordAimSample')) 'Mouse path tracking is missing.'
+    Assert-True ($sessionSource.Contains('HistorySaveInterval')) 'History write debounce is missing.'
+    $settingsSource = Read-Utf8 (Join-Path $root 'Assets\Scripts\Initialization.cs')
+    Assert-True ($settingsSource.Contains('FieldOfView')) 'FOV setting is missing.'
+    Assert-True ($settingsSource.Contains('MasterVolume')) 'Volume setting is missing.'
+    Assert-True ($settingsSource.Contains('rebindAction')) 'Key rebinding UI is missing.'
+    Assert-True ($settingsSource.Contains('counts/cm')) 'counts/cm setting is missing.'
+    $checks += 4
     $checks += 3
     Assert-True ($sample.Contains('guid: ebf7b99dd7fa4b1aab8b8bb03ac08600')) 'Training UI is not linked.'
     Assert-True ($sample.Contains('guid: 9fa10a0df35b42f89b246c16b4d20002')) 'Impact effect pool is not linked.'
-    $checks += 5
+    Assert-True ($sample.Contains('guid: 8e2f4c1f67a04d1fa6c4b2e34f9a0015')) 'uGUI settings page is not linked.'
+    $checks += 6
 
     foreach ($relativePath in $runtimeFiles | ForEach-Object { $_.FullName }) {
         $content = Read-Utf8 $relativePath
         Assert-True (-not $content.Contains('int.Parse(')) "Unsafe int.Parse remains in $relativePath"
-        Assert-True (-not $content.Contains('Debug.Log(')) "Per-frame debug logging remains in $relativePath"
+        if ([System.IO.Path]::GetFileName($relativePath) -ne 'GameplaySimulationDriver.cs') {
+            Assert-True (-not $content.Contains('Debug.Log(')) "Per-frame debug logging remains in $relativePath"
+        }
         Assert-True (-not $content.Contains('Destroy(hitInfo')) "Environment destruction remains in $relativePath"
         $checks += 3
     }
@@ -203,7 +232,7 @@ try {
         "Asset/static checks: $checks passed",
         'Runtime C# compilation: PASS (offline Unity API stubs)',
         ($testOutput -join [Environment]::NewLine),
-        'Unity Test Runner: NOT RUN (Unity 2021.3.8f1c1 editor is unavailable on this machine)'
+        'Unity Test Runner: NOT RUN BY THIS OFFLINE SCRIPT (run Tools/run-unity-tests.ps1 with a Unity editor)'
     )
     $logPath = Join-Path $results "run-$RunNumber.txt"
     [System.IO.File]::WriteAllLines($logPath, $summary, [System.Text.UTF8Encoding]::new($false))

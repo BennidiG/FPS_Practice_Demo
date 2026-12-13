@@ -5,17 +5,17 @@ AutoStreamingSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   mSearchMode: 15
-  mCustomSearchFile: 
-  mTextureSearchString: 
-  mMeshSearchString: 
+  mCustomSearchFile:
+  mTextureSearchString:
+  mMeshSearchString:
   mTextures: []
   mAudios: []
   mMeshes: []
   mScenes: []
   mConfigCCD:
     useCCD: 0
-    cosKey: 
-    projectGuid: 
-    bucketUuid: 
-    bucketName: 
-    badgeName: 
+    cosKey:
+    projectGuid:
+    bucketUuid:
+    bucketName:
+    badgeName:

@@ -1,6 +1,6 @@
 # FPS Practice Demo
 
-基于 **Unity 2021.3.8f1c1**、Built-in Render Pipeline 和 Legacy Input Manager 的第一人称射击训练场。
+基于 **Unity 6000.6.11f1**、Built-in Render Pipeline 和 Legacy Input Manager 的第一人称射击训练场。
 
 ## 操作
 
@@ -10,10 +10,10 @@
 | 鼠标 | 360° Yaw，±89° Pitch |
 | 鼠标左键 | 当前武器射击；重新锁定鼠标的点击不会开火 |
 | 鼠标右键 | ADS 瞄准，联动 FOV、武器位置和灵敏度 |
-| 1 / 2 / Q / 滚轮 | 切换步枪 / 手枪 / 下一把武器 |
+| 1 / 2 / Q / E / 滚轮 | 切换步枪 / 手枪 / 下一把 / 上一把武器 |
 | Left Shift | 向前冲刺 |
 | Space | 跳跃 |
-| Left Ctrl / C | 蹲伏，头顶空间不足时无法站起 |
+| Left Ctrl（可在 Keys 页重绑定） | 蹲伏，头顶空间不足时无法站起 |
 | R | 当前武器换弹，空匣自动换弹 |
 | T / F4 | 重置当前训练 |
 | F3 | 切换训练场景 |
@@ -39,9 +39,17 @@
 
 - 灵敏度以 **cm/360°** 表示，默认 30 cm。
 - `DegreesPerCount = 360 / (cmPer360 × countsPerCentimeter)`。
-- 默认 100 counts/cm，可在 `Initialization` 中根据 DPI/输入设备校准。
+- 默认 100 counts/cm，可在设置页 General 标签调整；也可根据 DPI/输入设备校准。
 - ADS 默认 FOV 为 45°，灵敏度倍率为 0.65，武器移至居中瞄准位置。
 - 后坐力同时影响相机和武器回弹，随机部分由训练种子决定，可复现。
+
+### 设置与可访问性
+
+- 设置页使用真正的 uGUI，General 支持灵敏度、counts/cm、移动速度、FOV、音量和准星设置。
+- Keys 标签支持 13 个动作的点击重绑定、恢复默认和非法键回退。
+- 反应时间在重生前捕获，并以首次可见帧为起点，零延迟重生不会清零。
+- 历史写入采用 1 秒防抖，手动导出立即保存；`PersistenceEnabled=false` 可关闭磁盘写入。
+- 弹壳增加 Environment 层 SphereCast 碰撞，避免穿墙。
 
 ### 训练场景
 
@@ -121,7 +129,33 @@
 - 新增 24 个弹孔和 12 个弹壳的固定池；弹壳有简单抛射和旋转，弹孔定时回收。
 - 新增径向弹孔贴图和黄铜弹壳材质，射击时不再创建临时物体。
 
-## 验证
+## 阶段 4：动画与美术升级
+
+按资源规范 → 第一人称动画 → 材质 → 灯光 → 音效 → 性能顺序完成：
+
+- `Docs/ART_PIPELINE.md` 定义材质槽、纹理、动画同步和性能预算。
+- `FPS Practice/Export Procedural Meshes` 可导出正式 Mesh 资产。
+- `FirstPersonRig` 创建带手掌、手指和袖口的双手，作为武器子节点，支持 Idle、Move、ADS、Fire、Reload、Equip、Inspect；G 键检查。
+- 换弹阶段、切枪进度、后坐力、移动和 ADS 均直接驱动手臂姿态，不使用独立计时器。
+- 武器/靶子/环境新增可复现细节纹理、粗糙度与 AO 材质。
+- 环境对象可保存且不会重复生成，支持 `FPS Practice/Bake Range Lighting` 和反射探针配置。
+- 新增弹匣插入、上膛、弹壳落地和脚步音效；弹壳落地后停住，音效只触发一次。
+- 弹壳、弹孔、枪口与命中特效继续使用固定池。
+
+**注意：**程序化双手与曲线动画已完成，但未引入人工绑定骨骼动画；光照烘焙只提供配置和入口，当前离线环境未实际烘焙。
+
+### Unity 图形化模拟验证
+
+已在本机 Unity 6000.6.11f1 中运行真实图形化 PlayMode 模拟，**38/38 项检查通过**，包括实际射击、切枪、换弹、暂停、动态靶、uGUI 设置、总结和历史导出。
+
+- 运行器：`Assets/Editor/GameplaySimulationRunner.cs`
+- 菜单：`FPS Practice/Run Gameplay Simulation`
+- 报告：`Docs/GAMEPLAY_SIMULATION_REPORT.md`
+- 截图：`ValidationResults/gameplay-simulation-start.png`、`ValidationResults/gameplay-simulation-final.png`
+
+模拟过程中额外修复了单样本百分位数越界和持久化测试隔离问题。
+
+### 验证
 
 ### 离线验证
 
@@ -132,8 +166,8 @@ powershell -ExecutionPolicy Bypass -File Tools/validate-five-times.ps1
 每轮包含：
 
 1. 全部运行时代码编译。
-2. 19 个核心逻辑测试，覆盖灵敏度、随机种子、轨迹、命中区域、反应/TTK、百分位数、鼠标路径、历史导出、后坐力和模型网格。
-3. 283 项资源、场景、引用、配置、音频和静态检查。
+2. 21 个核心逻辑测试，覆盖灵敏度、随机种子、轨迹、命中区域、反应/TTK、百分位数、鼠标路径、历史导出、后坐力、键位和模型网格。
+3. 326 项资源、场景、引用、配置、音频和静态检查。
 
 微基准：
 
@@ -143,7 +177,7 @@ powershell -ExecutionPolicy Bypass -File Tools/performance-benchmark.ps1
 
 ### Unity 原生验证
 
-工程包含 **28 个原生测试用例**，包括：
+工程包含 **46 个原生测试用例**（27 个 EditMode、19 个 PlayMode），包括：
 
 - 暂停时换弹和 TrainingTime 停止；
 - 动态靶随训练时钟冻结；
@@ -159,6 +193,6 @@ powershell -ExecutionPolicy Bypass -File Tools/performance-benchmark.ps1
 powershell -ExecutionPolicy Bypass -File Tools/run-unity-tests.ps1 -UnityPath "<UnityEditor.exe 的完整路径>"
 ```
 
-当前机器没有可用的 Unity 编辑器，因此原生测试已写入但尚未执行。离线检查不能替代 Unity 中的输入、渲染、音频、物理和实际性能验收。
+本机已使用 **Unity 6000.6.11f1** 实际执行：EditMode **27/27**、PlayMode **19/19** 全部通过，并已成功生成 Windows x64 独立包。构建与迁移详情见 `Docs/UNITY_6000_MIGRATION.md`。
 
 性能面板使用 F8，详细数据见 `Docs/PERFORMANCE_REPORT.md`。靶场说明见 `Docs/RANGE_ENVIRONMENT.md`。

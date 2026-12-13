@@ -4,15 +4,20 @@ using UnityEngine.Events;
 
 namespace UnityEngine
 {
+    public struct EntityId { }
+
     public class Object
     {
         public string name { get; set; }
         public HideFlags hideFlags { get; set; }
         public int GetInstanceID() { return 0; }
+        public int GetEntityId() { return 0; }
         public static T Instantiate<T>(T original, Vector3 position, Quaternion rotation, Transform parent) where T : Object { return original; }
         public static void Destroy(Object target) { }
         public static void DestroyImmediate(Object target) { }
-        public static T FindObjectOfType<T>() { return default(T); }
+        public static T FindAnyObjectByType<T>() { return default(T); }
+        public static T FindFirstObjectByType<T>() { return default(T); }
+        public static T[] FindObjectsByType<T>(FindObjectsSortMode sortMode) { return new T[0]; }
     }
 
     public class Component : Object
@@ -26,7 +31,11 @@ namespace UnityEngine
     }
 
     public class Behaviour : Component { public bool enabled { get; set; } }
-    public class MonoBehaviour : Behaviour { }
+    public class MonoBehaviour : Behaviour
+    {
+        protected Coroutine StartCoroutine(System.Collections.IEnumerator routine) { return null; }
+    }
+    public class Coroutine { }
     public class Camera : Behaviour { public float fieldOfView { get; set; } }
     public class AudioClip : Object { }
     public class AudioSource : Behaviour
@@ -68,7 +77,17 @@ namespace UnityEngine
     public enum VerticalWrapMode { Overflow }
     public enum RenderMode { ScreenSpaceOverlay }
     public static class Resources { public static T GetBuiltinResource<T>(string path) { return default(T); } }
-    public enum HideFlags { DontSave }
+    public enum HideFlags { None, DontSave }
+    public enum FindObjectsSortMode { None }
+    public class ReflectionProbe : Behaviour
+    {
+        public Rendering.ReflectionProbeMode mode { get; set; }
+        public Rendering.ReflectionProbeRefreshMode refreshMode { get; set; }
+        public int resolution { get; set; }
+        public Vector3 size { get; set; }
+        public Vector3 center { get; set; }
+        public float intensity { get; set; }
+    }
     public enum PrimitiveType { Quad, Cube }
     public enum Space { Self, World }
     public class ScriptableObject : Object
@@ -141,6 +160,9 @@ namespace UnityEngine
         public Vector3 up { get { return rotation * Vector3.up; } }
         public Vector3 right { get { return rotation * Vector3.right; } }
         public void SetParent(Transform parent, bool worldPositionStays) { }
+        public int childCount { get { return 0; } }
+        public Transform Find(string name) { return null; }
+        public Transform GetChild(int index) { return null; }
         public Vector3 InverseTransformPoint(Vector3 point) { return point - position; }
         public Vector3 TransformPoint(Vector3 point) { return position + point; }
         public void SetPositionAndRotation(Vector3 value, Quaternion angle) { position = value; rotation = angle; }
@@ -164,6 +186,7 @@ namespace UnityEngine
     {
         public float height { get; set; }
         public float radius { get; set; }
+        public float minMoveDistance { get; set; }
         public bool isGrounded { get; set; }
         public Vector3 velocity { get; set; }
         public Vector3 center { get; set; }
@@ -198,6 +221,7 @@ namespace UnityEngine
         public static bool Raycast(Ray ray, out RaycastHit hit, float distance, int layers, QueryTriggerInteraction triggers) { hit = new RaycastHit(); return false; }
         public static bool CheckCapsule(Vector3 bottom, Vector3 top, float radius, int layers, QueryTriggerInteraction triggers) { return false; }
         public static bool CheckSphere(Vector3 center, float radius, int layers, QueryTriggerInteraction triggers) { return false; }
+        public static bool SphereCast(Vector3 origin, float radius, Vector3 direction, out RaycastHit hit, float distance, int layers, QueryTriggerInteraction triggers) { hit = new RaycastHit(); return false; }
         public static void SyncTransforms() { }
     }
 
@@ -243,6 +267,7 @@ namespace UnityEngine
         public static float Dot(Vector3 a, Vector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
         public static Vector3 Cross(Vector3 a, Vector3 b) { return new Vector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
         public static float Angle(Vector3 a, Vector3 b) { return (float)(Math.Acos(Math.Max(-1.0, Math.Min(1.0, Dot(a.normalized, b.normalized)))) * 180.0 / Math.PI); }
+        public static float Distance(Vector3 a, Vector3 b) { return (a - b).magnitude; }
         public static Vector3 MoveTowards(Vector3 current, Vector3 target, float maxDelta)
         {
             Vector3 delta = target - current;
@@ -274,6 +299,8 @@ namespace UnityEngine
         public static float Lerp(float a, float b, float t) { return a + (b - a) * Clamp(t, 0f, 1f); }
         public static float Exp(float value) { return (float)Math.Exp(value); }
         public static float Sqrt(float value) { return (float)Math.Sqrt(value); }
+        public static float Acos(float value) { return (float)Math.Acos(value); }
+        public const float Rad2Deg = 57.29578f;
         public static float Abs(float value) { return Math.Abs(value); }
         public static float Sin(float value) { return (float)Math.Sin(value); }
         public static float Cos(float value) { return (float)Math.Cos(value); }
@@ -303,6 +330,7 @@ namespace UnityEngine
         public static float deltaTime { get { return 0.02f; } }
         public static float unscaledDeltaTime { get { return 0.02f; } }
         public static float time { get { return 0f; } }
+        public static float unscaledTime { get { return 0f; } }
         public static float realtimeSinceStartup { get { return 0f; } }
     }
     public static class Input
@@ -314,17 +342,23 @@ namespace UnityEngine
         public static bool GetMouseButton(int button) { return false; }
         public static Vector2 mouseScrollDelta { get { return Vector2.zero; } }
     }
-    public enum KeyCode { Escape, R, T, LeftShift, LeftControl, C, Space, Alpha1, Alpha2, Q, F3, F4, F6, F7, F8 }
+    public enum KeyCode { None, Escape, R, T, LeftShift, LeftControl, C, Space, Alpha1, Alpha2, Q, E, J, F3, F4, F6, F7, F8, G }
 
     public static class Cursor { public static CursorLockMode lockState { get; set; } public static bool visible { get; set; } }
     public enum CursorLockMode { None, Locked }
     public static class PlayerPrefs
     {
         public static float GetFloat(string key, float fallback) { return fallback; }
+        public static int GetInt(string key, int fallback) { return fallback; }
         public static void SetFloat(string key, float value) { }
+        public static void SetInt(string key, int value) { }
         public static void Save() { }
     }
-    public static class Application { public static int targetFrameRate { get; set; } public static bool isPlaying { get; set; } public static string persistentDataPath { get { return "Temp"; } } }
+    public static class Application { public static int targetFrameRate { get; set; } public static bool isPlaying { get; set; } public static bool isBatchMode { get; set; } public static void Quit() { } public static string persistentDataPath { get { return "Temp"; } } }
+    public class WaitForSeconds { public WaitForSeconds(float seconds) { } }
+    public class WaitForEndOfFrame { }
+    public static class ScreenCapture { public static void CaptureScreenshot(string path) { } }
+
     public static class JsonUtility
     {
         public static string ToJson(object value, bool prettyPrint) { return "{\"records\":[]}"; }
@@ -333,6 +367,8 @@ namespace UnityEngine
     public static class Screen { public static int width { get { return 1920; } } public static int height { get { return 1080; } } }
     public static class Debug
     {
+        public static void Log(string message) { }
+        public static void LogException(Exception exception) { }
         public static void LogError(string message, Object context) { }
         public static void LogWarning(string message, Object context) { }
     }
@@ -346,8 +382,17 @@ namespace UnityEngine
         public float a;
         public Color(float r, float g, float b, float a) { this.r = r; this.g = g; this.b = b; this.a = a; }
         public static Color white { get { return new Color(1f, 1f, 1f, 1f); } }
+        public static Color clear { get { return new Color(0f, 0f, 0f, 0f); } }
     }
     public class Texture2D { public static Texture2D whiteTexture { get { return new Texture2D(); } } }
+    public class Event
+    {
+        public static Event current { get { return new Event(); } }
+        public EventType type { get; set; }
+        public KeyCode keyCode { get; set; }
+        public void Use() { }
+    }
+    public enum EventType { KeyDown }
     public static class GUI
     {
         public static Color color { get; set; }
@@ -375,6 +420,8 @@ namespace UnityEngine
 
 namespace UnityEngine.Rendering
 {
+    public enum ReflectionProbeMode { Baked }
+    public enum ReflectionProbeRefreshMode { OnAwake }
     public enum IndexFormat { UInt16, UInt32 }
     public enum ShadowCastingMode { Off, On }
     public enum LightProbeUsage { Off }
@@ -384,10 +431,16 @@ namespace UnityEngine.Rendering
 namespace UnityEngine.Events
 {
     public delegate void UnityAction();
+    public delegate void UnityAction<T>(T value);
     public class UnityEvent
     {
         public void AddListener(UnityAction action) { }
         public void RemoveListener(UnityAction action) { }
+    }
+    public class UnityEvent<T>
+    {
+        public void AddListener(UnityAction<T> action) { }
+        public void RemoveListener(UnityAction<T> action) { }
     }
 }
 
@@ -442,7 +495,7 @@ namespace UnityEngine.UI
         public Vector2 effectDistance { get; set; }
         public bool useGraphicAlpha { get; set; }
     }
-    public class Mask : Behaviour { public bool showGraphic { get; set; } }
+    public class Mask : Behaviour { public bool showMaskGraphic { get; set; } }
     public class ScrollRect : Behaviour
     {
         public enum MovementType { Clamped }
@@ -490,6 +543,17 @@ namespace UnityEngine.UI
         public enum Mode { None }
         public Mode mode;
     }
+    public class Slider : Behaviour
+    {
+        public float minValue { get; set; }
+        public float maxValue { get; set; }
+        public float value { get; set; }
+        public bool wholeNumbers { get; set; }
+        public RectTransform handleRect { get; set; }
+        public Image targetGraphic { get; set; }
+        public UnityEngine.Events.UnityEvent<float> onValueChanged = new UnityEngine.Events.UnityEvent<float>();
+    }
+
     public class Button : Behaviour
     {
         private readonly ButtonClickedEvent click = new ButtonClickedEvent();
