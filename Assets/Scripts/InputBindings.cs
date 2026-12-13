@@ -17,6 +17,8 @@ namespace FpsPractice
         Settings,
         NextWeapon,
         PreviousWeapon,
+        QualityPreset,
+        ClearHistory,
         UiPage
     }
 
@@ -36,12 +38,25 @@ namespace FpsPractice
 
         public static void SetKey(InputAction action, KeyCode key)
         {
-            if (key == KeyCode.None)
+            InputAction conflict;
+            TrySetKey(action, key, out conflict);
+        }
+
+        public static bool TrySetKey(InputAction action, KeyCode key, out InputAction conflict)
+        {
+            conflict = action;
+            if (key == KeyCode.None) return false;
+            foreach (KeyValuePair<InputAction, KeyCode> binding in bindings)
             {
-                return;
+                if (binding.Key != action && binding.Value == key)
+                {
+                    conflict = binding.Key;
+                    return false;
+                }
             }
 
             bindings[action] = key;
+            return true;
         }
 
         public static void Load()
@@ -50,6 +65,16 @@ namespace FpsPractice
             {
                 KeyCode loaded = (KeyCode)PlayerPrefs.GetInt(GetPreferenceKey(action), (int)GetDefaultKey(action));
                 bindings[action] = loaded == KeyCode.None ? GetDefaultKey(action) : loaded;
+            }
+
+            foreach (InputAction action in System.Enum.GetValues(typeof(InputAction)))
+            {
+                KeyCode key = bindings[action];
+                InputAction conflict;
+                if (!TrySetKey(action, key, out conflict) && conflict != action)
+                {
+                    bindings[action] = GetDefaultKey(action);
+                }
             }
         }
 
@@ -87,6 +112,8 @@ namespace FpsPractice
                 case InputAction.Settings: return KeyCode.Escape;
                 case InputAction.NextWeapon: return KeyCode.Q;
                 case InputAction.PreviousWeapon: return KeyCode.E;
+                case InputAction.QualityPreset: return KeyCode.F9;
+                case InputAction.ClearHistory: return KeyCode.Delete;
                 case InputAction.UiPage: return KeyCode.F7;
                 default: return KeyCode.None;
             }

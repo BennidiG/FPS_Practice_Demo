@@ -24,7 +24,9 @@ namespace FpsPractice
         private GameObject settingsPanel;
         private GameObject generalPanel;
         private GameObject keysPanel;
+        private GameObject audioPanel;
         private bool keyTab;
+        private bool audioTab;
         private bool lastVisible;
         private bool updating;
         private float refreshTimer;
@@ -33,17 +35,34 @@ namespace FpsPractice
         private readonly List<Button> keyButtons = new List<Button>();
         private readonly List<InputAction> keyActions = new List<InputAction>();
         private Text colorButtonText;
+        private Text frameRateButtonText;
+        private Text qualityButtonText;
+        private Text comfortButtonText;
+        private Text handedButtonText;
         private Text keyHintText;
+        private string bindingMessage = string.Empty;
+        public Button GeneralTabButton { get; private set; }
+        public Button AudioTabButton { get; private set; }
+        public Button KeysTabButton { get; private set; }
+        public Button FrameRateButton { get; private set; }
+        public Button QualityButton { get; private set; }
+        public Button ComfortButton { get; private set; }
+        public Button HandedButton { get; private set; }
 
         public GameObject SettingsPanel { get { return settingsPanel; } }
         public int SliderCount { get { return sliderBindings.Count; } }
         public int KeyButtonCount { get { return keyButtons.Count; } }
+        public GameObject AudioPanel { get { return audioPanel; } }
+        public Slider GetSliderAt(int index)
+        {
+            return index >= 0 && index < sliderBindings.Count ? sliderBindings[index].Slider : null;
+        }
 
         private static readonly InputAction[] Actions = {
             InputAction.Jump, InputAction.Sprint, InputAction.Crouch, InputAction.Reload,
             InputAction.Inspect, InputAction.NextScenario, InputAction.ResetTraining, InputAction.Summary,
             InputAction.Performance, InputAction.Settings, InputAction.NextWeapon, InputAction.PreviousWeapon,
-            InputAction.UiPage
+            InputAction.QualityPreset, InputAction.ClearHistory, InputAction.UiPage
         };
 
         private void Awake()
@@ -71,9 +90,17 @@ namespace FpsPractice
                 {
                     if (Input.GetKeyDown(key))
                     {
-                        InputBindings.SetKey(rebindAction.Value, key);
-                        rebindAction = null;
-                        InputBindings.Save();
+                        InputAction conflict;
+                        if (InputBindings.TrySetKey(rebindAction.Value, key, out conflict))
+                        {
+                            rebindAction = null;
+                            bindingMessage = "Binding saved.";
+                            InputBindings.Save();
+                        }
+                        else
+                        {
+                            bindingMessage = key + " is already assigned to " + conflict + ".";
+                        }
                         break;
                     }
                 }
@@ -102,13 +129,15 @@ namespace FpsPractice
             scaler.matchWidthOrHeight = 0.5f;
             scaler.referencePixelsPerUnit = 100f;
 
-            settingsPanel = CreatePanel("Settings Panel", canvasRoot.transform, new Vector2(460f, 520f), Vector2.zero,
+            settingsPanel = CreatePanel("Settings Panel", canvasRoot.transform, new Vector2(460f, 580f), Vector2.zero,
                 new Color(0.025f, 0.04f, 0.065f, 0.96f));
-            generalPanel = CreatePanel("General Tab", settingsPanel.transform, new Vector2(460f, 520f), Vector2.zero, Color.clear);
-            keysPanel = CreatePanel("Keys Tab", settingsPanel.transform, new Vector2(460f, 520f), Vector2.zero, Color.clear);
+            generalPanel = CreatePanel("General Tab", settingsPanel.transform, new Vector2(460f, 580f), Vector2.zero, Color.clear);
+            keysPanel = CreatePanel("Keys Tab", settingsPanel.transform, new Vector2(460f, 580f), Vector2.zero, Color.clear);
+            audioPanel = CreatePanel("Audio Tab", settingsPanel.transform, new Vector2(460f, 580f), Vector2.zero, Color.clear);
             CreateText(settingsPanel.transform, "Practice Settings", new Vector2(24f, -12f), new Vector2(410f, 28f), 22, true);
-            CreateButton(settingsPanel.transform, "General", new Vector2(24f, -48f), new Vector2(190f, 28f), delegate { keyTab = false; RefreshTab(); });
-            CreateButton(settingsPanel.transform, "Keys", new Vector2(246f, -48f), new Vector2(190f, 28f), delegate { keyTab = true; RefreshTab(); });
+            GeneralTabButton = CreateButton(settingsPanel.transform, "General", new Vector2(24f, -48f), new Vector2(130f, 28f), delegate { audioTab = false; keyTab = false; RefreshTab(); });
+            AudioTabButton = CreateButton(settingsPanel.transform, "Audio", new Vector2(166f, -48f), new Vector2(130f, 28f), delegate { audioTab = true; keyTab = false; RefreshTab(); });
+            KeysTabButton = CreateButton(settingsPanel.transform, "Keys", new Vector2(308f, -48f), new Vector2(130f, 28f), delegate { audioTab = false; keyTab = true; RefreshTab(); });
 
             CreateSlider("cm per 360", 50f, AimSensitivity.MinimumCmPer360, AimSensitivity.MaximumCmPer360,
                 () => settings.MouseCmPer360, value => settings.SetMouseCmPer360(value), "0.0");
@@ -129,12 +158,38 @@ namespace FpsPractice
                 RefreshValues();
             });
             colorButtonText = colorButton.GetComponentInChildren<Text>();
+            FrameRateButton = CreateButton(generalPanel.transform, "FPS", new Vector2(24f, -350f), new Vector2(190f, 28f), delegate
+            {
+                settings.CycleFrameRate();
+                RefreshValues();
+            });
+            frameRateButtonText = FrameRateButton.GetComponentInChildren<Text>();
+            QualityButton = CreateButton(generalPanel.transform, "QUALITY", new Vector2(24f, -400f), new Vector2(190f, 28f), delegate
+            {
+                settings.CycleQualityPreset();
+                RefreshValues();
+            });
+            qualityButtonText = QualityButton.GetComponentInChildren<Text>();
+            ComfortButton = CreateButton(generalPanel.transform, "Comfort", new Vector2(246f, -400f), new Vector2(190f, 28f), delegate
+            {
+                settings.SetComfortMode(!settings.ComfortMode);
+                RefreshValues();
+            });
+            comfortButtonText = ComfortButton.GetComponentInChildren<Text>();
+            HandedButton = CreateButton(generalPanel.transform, "Hand", new Vector2(246f, -456f), new Vector2(190f, 42f), delegate
+            {
+                settings.SetLeftHandedView(!settings.LeftHandedView);
+                RefreshValues();
+            });
+            handedButtonText = HandedButton.GetComponentInChildren<Text>();
             CreateButton(generalPanel.transform, "Reset defaults", new Vector2(24f, -456f), new Vector2(190f, 42f), delegate
             {
                 settings.ResetSettingsToDefaults();
                 RefreshValues();
             });
-            CreateButton(generalPanel.transform, "Resume", new Vector2(246f, -456f), new Vector2(190f, 42f), delegate { settings.Resume(); });
+            CreateButton(generalPanel.transform, "Resume", new Vector2(246f, -510f), new Vector2(190f, 42f), delegate { settings.Resume(); });
+
+            CreateAudioControls();
 
             for (int i = 0; i < Actions.Length; i++)
             {
@@ -144,6 +199,7 @@ namespace FpsPractice
                 Button button = CreateButton(keysPanel.transform, action.ToString(), new Vector2(24f + column * 222f, -52f - row * 45f), new Vector2(200f, 40f), delegate
                 {
                     rebindAction = action;
+                    bindingMessage = string.Empty;
                     RefreshValues();
                 });
                 keyButtons.Add(button);
@@ -162,11 +218,28 @@ namespace FpsPractice
             RefreshValues();
         }
 
+        private void CreateAudioControls()
+        {
+            CreateSlider("Gun volume", 60f, 0f, 1f, () => settings.GunVolume, value => settings.SetVolume(AudioMixChannel.Gun, value), "0%", audioPanel.transform);
+            CreateSlider("Hit volume", 110f, 0f, 1f, () => settings.HitVolume, value => settings.SetVolume(AudioMixChannel.Hit, value), "0%", audioPanel.transform);
+            CreateSlider("Mechanical volume", 160f, 0f, 1f, () => settings.MechanicalVolume, value => settings.SetVolume(AudioMixChannel.Mechanical, value), "0%", audioPanel.transform);
+            CreateSlider("Footstep volume", 210f, 0f, 1f, () => settings.FootstepVolume, value => settings.SetVolume(AudioMixChannel.Footstep, value), "0%", audioPanel.transform);
+            CreateSlider("Environment volume", 260f, 0f, 1f, () => settings.EnvironmentVolume, value => settings.SetVolume(AudioMixChannel.Environment, value), "0%", audioPanel.transform);
+            CreateText(audioPanel.transform, "Voice limits: gun 6 | mechanical/hit/environment 4 | footsteps 2", new Vector2(24f, -320f), new Vector2(410f, 50f), 16, false);
+            CreateButton(audioPanel.transform, "Reset audio", new Vector2(24f, -456f), new Vector2(190f, 42f), delegate
+            {
+                settings.ResetAudioSettings();
+                RefreshValues();
+            });
+            CreateButton(audioPanel.transform, "Resume", new Vector2(246f, -456f), new Vector2(190f, 42f), delegate { settings.Resume(); });
+        }
+
         private void RefreshTab()
         {
-            if (generalPanel == null || keysPanel == null) return;
-            generalPanel.SetActive(!keyTab);
-            keysPanel.SetActive(keyTab);
+            if (generalPanel == null || keysPanel == null || audioPanel == null) return;
+            generalPanel.SetActive(!keyTab && !audioTab);
+            keysPanel.SetActive(keyTab && !audioTab);
+            audioPanel.SetActive(audioTab && !keyTab);
         }
 
         private void RefreshValues()
@@ -187,6 +260,11 @@ namespace FpsPractice
                 colorButtonText.text = "Crosshair: " + colorName;
             }
 
+            if (frameRateButtonText != null) frameRateButtonText.text = "FPS " + settings.FrameRateLimit;
+            if (qualityButtonText != null) qualityButtonText.text = "QUALITY " + settings.CurrentQuality;
+            if (comfortButtonText != null) comfortButtonText.text = settings.ComfortMode ? "Comfort: On" : "Comfort: Off";
+            if (handedButtonText != null) handedButtonText.text = settings.LeftHandedView ? "Hand: Left" : "Hand: Right";
+
             for (int i = 0; i < keyButtons.Count; i++)
             {
                 Text text = keyButtons[i].GetComponentInChildren<Text>();
@@ -195,15 +273,18 @@ namespace FpsPractice
 
             if (keyHintText != null)
             {
-                keyHintText.text = rebindAction.HasValue ? "Press a key to assign it." : "Select an action, then press a key.";
+                keyHintText.text = !string.IsNullOrEmpty(bindingMessage)
+                    ? bindingMessage
+                    : rebindAction.HasValue ? "Press a key to assign it." : "Select an action, then press a key.";
             }
         }
 
-        private void CreateSlider(string label, float y, float minimum, float maximum, Func<float> getter, Action<float> setter, string format)
+        private void CreateSlider(string label, float y, float minimum, float maximum, Func<float> getter, Action<float> setter, string format, Transform parent = null)
         {
-            CreateText(generalPanel.transform, label, new Vector2(24f, -y), new Vector2(210f, 24f), 18, false);
+            Transform targetParent = parent != null ? parent : generalPanel.transform;
+            CreateText(targetParent, label, new Vector2(24f, -y), new Vector2(210f, 24f), 18, false);
             GameObject sliderObject = new GameObject(label + " Slider", typeof(RectTransform), typeof(Image), typeof(Slider));
-            sliderObject.transform.SetParent(generalPanel.transform, false);
+            sliderObject.transform.SetParent(targetParent, false);
             SetRect(sliderObject.GetComponent<RectTransform>(), new Vector2(246f, -y - 6f), new Vector2(190f, 24f));
             Image background = sliderObject.GetComponent<Image>();
             background.color = new Color(0.07f, 0.13f, 0.19f, 1f);
@@ -219,7 +300,7 @@ namespace FpsPractice
             SetRect(handle.GetComponent<RectTransform>(), Vector2.zero, new Vector2(14f, 24f));
             slider.handleRect = handle.GetComponent<RectTransform>();
             slider.targetGraphic = handleImage;
-            Text valueText = CreateText(generalPanel.transform, label, new Vector2(24f, -y - 24f), new Vector2(410f, 24f), 16, false);
+            Text valueText = CreateText(targetParent, label, new Vector2(24f, -y - 24f), new Vector2(410f, 24f), 16, false);
             SliderBinding binding = new SliderBinding { Name = label, Slider = slider, ValueText = valueText, Getter = getter, Format = format };
             sliderBindings.Add(binding);
             slider.onValueChanged.AddListener(delegate(float value)

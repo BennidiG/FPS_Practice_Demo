@@ -32,6 +32,7 @@ namespace FpsPractice
             }
 
             initialized = true;
+            gameObject.isStatic = true;
             if (InitializeExistingEnvironment())
             {
                 return;
@@ -76,6 +77,9 @@ namespace FpsPractice
             for (int i = 0; i < transform.childCount; i++)
             {
                 Transform child = transform.GetChild(i);
+                child.gameObject.isStatic = true;
+                Light bakedLight = child.GetComponent<Light>();
+                if (bakedLight != null) ConfigureBakedLight(bakedLight);
                 generatedObjects.Add(child.gameObject);
                 if (child.GetComponent<Collider>() != null) GeneratedColliderCount++;
                 if (child.GetComponent<Light>() != null) GeneratedLightCount++;
@@ -129,6 +133,13 @@ namespace FpsPractice
             probe.intensity = 0.8f;
         }
 
+        private static void ConfigureBakedLight(Light light)
+        {
+#if UNITY_EDITOR
+            light.lightmapBakeType = LightmapBakeType.Baked;
+#endif
+        }
+
         private void CreateSigns()
         {
             CreateSign("Lane 01", "01", new Vector3(-6f, 4.3f, 0.72f), 72, new Color(0.1f, 0.8f, 0.9f, 1f));
@@ -144,6 +155,7 @@ namespace FpsPractice
             lightObject.isStatic = true;
             lightObject.transform.localPosition = position;
             Light light = lightObject.AddComponent<Light>();
+            ConfigureBakedLight(light);
             light.type = LightType.Point;
             light.color = new Color(0.72f, 0.86f, 1f, 1f);
             light.intensity = 1.15f;
@@ -189,6 +201,7 @@ namespace FpsPractice
             GameObject child = new GameObject(objectName);
             child.transform.SetParent(transform, false);
             child.hideFlags = HideFlags.None;
+            child.isStatic = true;
             generatedObjects.Add(child);
             return child;
         }

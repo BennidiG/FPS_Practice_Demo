@@ -19,6 +19,8 @@
 | F3 | 切换训练场景 |
 | F6 | 打开/关闭训练总结；总结中 F3/F4 仍可使用 |
 | F8 | 开关性能面板并清零统计 |
+| F9 | 切换 Low/Medium/High 画质 |
+| Delete | History 页面打开时清空历史记录 |
 | Esc | 设置与暂停 |
 
 ## 阶段 0–2 已实现内容
@@ -46,7 +48,7 @@
 ### 设置与可访问性
 
 - 设置页使用真正的 uGUI，General 支持灵敏度、counts/cm、移动速度、FOV、音量和准星设置。
-- Keys 标签支持 13 个动作的点击重绑定、恢复默认和非法键回退。
+- Keys 标签支持 15 个动作的点击重绑定、恢复默认和非法键回退。
 - 反应时间在重生前捕获，并以首次可见帧为起点，零延迟重生不会清零。
 - 历史写入采用 1 秒防抖，手动导出立即保存；`PersistenceEnabled=false` 可关闭磁盘写入。
 - 弹壳增加 Environment 层 SphereCast 碰撞，避免穿墙。
@@ -142,11 +144,11 @@
 - 新增弹匣插入、上膛、弹壳落地和脚步音效；弹壳落地后停住，音效只触发一次。
 - 弹壳、弹孔、枪口与命中特效继续使用固定池。
 
-**注意：**程序化双手与曲线动画已完成，但未引入人工绑定骨骼动画；光照烘焙只提供配置和入口，当前离线环境未实际烘焙。
+**注意：**程序化双手与曲线动画已完成，但未引入人工绑定骨骼动画；Unity 6000 已实际完成 1 张 Lightmap 和 1 个反射探针烘焙，正式骨骼动画和最终美术仍需后续工作。
 
 ### Unity 图形化模拟验证
 
-已在本机 Unity 6000.6.11f1 中运行真实图形化 PlayMode 模拟，**38/38 项检查通过**，包括实际射击、切枪、换弹、暂停、动态靶、uGUI 设置、总结和历史导出。
+已在本机 Unity 6000.6.11f1 中运行真实图形化 PlayMode 模拟，**51/51 项检查通过**，包括实际射击、切枪、换弹、暂停、动态靶、uGUI 设置、总结和历史导出。独立 Player 在 60/120/144/240 FPS 下也分别通过 **47/47 项检查**。
 
 - 运行器：`Assets/Editor/GameplaySimulationRunner.cs`
 - 菜单：`FPS Practice/Run Gameplay Simulation`
@@ -155,7 +157,7 @@
 
 模拟过程中额外修复了单样本百分位数越界和持久化测试隔离问题。
 
-### 验证
+## 验证
 
 ### 离线验证
 
@@ -167,7 +169,7 @@ powershell -ExecutionPolicy Bypass -File Tools/validate-five-times.ps1
 
 1. 全部运行时代码编译。
 2. 21 个核心逻辑测试，覆盖灵敏度、随机种子、轨迹、命中区域、反应/TTK、百分位数、鼠标路径、历史导出、后坐力、键位和模型网格。
-3. 326 项资源、场景、引用、配置、音频和静态检查。
+3. 350 项资源、场景、引用、配置、音频和静态检查。
 
 微基准：
 
@@ -177,7 +179,7 @@ powershell -ExecutionPolicy Bypass -File Tools/performance-benchmark.ps1
 
 ### Unity 原生验证
 
-工程包含 **46 个原生测试用例**（27 个 EditMode、19 个 PlayMode），包括：
+工程包含 **50 个原生测试用例**（27 个 EditMode、23 个 PlayMode），包括：
 
 - 暂停时换弹和 TrainingTime 停止；
 - 动态靶随训练时钟冻结；
@@ -193,6 +195,22 @@ powershell -ExecutionPolicy Bypass -File Tools/performance-benchmark.ps1
 powershell -ExecutionPolicy Bypass -File Tools/run-unity-tests.ps1 -UnityPath "<UnityEditor.exe 的完整路径>"
 ```
 
-本机已使用 **Unity 6000.6.11f1** 实际执行：EditMode **27/27**、PlayMode **19/19** 全部通过，并已成功生成 Windows x64 独立包。构建与迁移详情见 `Docs/UNITY_6000_MIGRATION.md`。
+本机已使用 **Unity 6000.6.11f1** 实际执行：EditMode **27/27**、PlayMode **23/23** 全部通过，并已成功生成 Windows x64 独立包。构建与迁移详情见 `Docs/UNITY_6000_MIGRATION.md`。
 
-性能面板使用 F8，详细数据见 `Docs/PERFORMANCE_REPORT.md`。靶场说明见 `Docs/RANGE_ENVIRONMENT.md`。
+性能面板使用 F8，显示滚动 P50/P95/P99 和帧预算；F9 切换 Low/Medium/High。详细数据见 `Docs/PERFORMANCE_REPORT.md`。靶场说明见 `Docs/RANGE_ENVIRONMENT.md`。
+
+### 阶段 1–7 加固与发布
+
+- ADS 按实际照门坐标校准，已验证照门与相机眼位对齐。
+- 靶场已实际烘焙 1 张 Lightmap 和 1 个反射探针。
+- 音频分轨、固定语音池和暂停恢复已验证。
+- Low/Medium/High 画质、60/120/144/240 FPS 上限和滚动性能统计已加入。
+- 动态靶受阻恢复、弹壳墙体碰撞、键位冲突提示和舒适度设置已加入。
+- 设置版本迁移、历史原子写入、备份恢复、旧目录迁移和历史清空已加入。
+- 统一发布验证：`Tools/verify-release.ps1`，结果见 `Docs/OPTIMIZATION_STAGES_1_7_REPORT.md`。
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools/verify-release.ps1 -UnityPath "C:\Program Files\Unity\Hub\Editor\6000.6.11f1\Editor\Unity.exe"
+```
+
+独立 Player 模拟：`Build/FPS_Practice_Demo/FPS_Practice_Demo.exe -simulate -simulationFps=120`。

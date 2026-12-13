@@ -29,6 +29,7 @@ namespace FpsPractice
         public int TargetsHit { get { return session != null ? session.TargetsHit : 0; } }
         public float Accuracy { get { return session != null ? session.Accuracy : 0f; } }
         public int ActiveTargetCount { get { return targetSpawner != null ? targetSpawner.ActiveTargetCount : 0; } }
+        public int MotionRecoveryCount { get { return targetSpawner != null ? targetSpawner.MotionRecoveryCount : 0; } }
         public IReadOnlyList<ShootTarget> Targets { get { return targetSpawner != null ? targetSpawner.Targets : null; } }
 
         private void Awake()

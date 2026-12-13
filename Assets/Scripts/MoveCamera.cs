@@ -88,6 +88,7 @@ namespace FpsPractice
 
         public void AddRecoil(float pitch, float yaw)
         {
+            if (settings != null && settings.ReducedRecoilVisual) return;
             recoilPitch = Mathf.Clamp(recoilPitch + pitch, -20f, 5f);
             recoilYaw = Mathf.Clamp(recoilYaw + yaw, -5f, 5f);
         }

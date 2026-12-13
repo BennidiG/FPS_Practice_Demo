@@ -328,6 +328,34 @@ namespace FpsPractice
             get { return Path.Combine(Application.persistentDataPath, "FpsPractice"); }
         }
 
+        public void ClearHistory()
+        {
+            TrainingHistoryStore.Clear();
+            activeRecord = null;
+            if (persistenceEnabled) SaveHistoryFiles(true);
+        }
+
+        private string LegacyExportDirectory
+        {
+            get
+            {
+                try
+                {
+                    DirectoryInfo parent = Directory.GetParent(Application.persistentDataPath);
+                    if (parent != null && parent.Parent != null)
+                    {
+                        return Path.Combine(parent.Parent.FullName, "DefaultCompany", "FPS_Practice_Demo", "FpsPractice");
+                    }
+                }
+                catch (Exception)
+                {
+                    // A custom test root may not have a parent directory.
+                }
+
+                return Path.Combine(Application.persistentDataPath, "LegacyFpsPractice");
+            }
+        }
+
         private void SaveHistoryFiles(bool force = false)
         {
             if (!persistenceEnabled)
@@ -345,8 +373,8 @@ namespace FpsPractice
             try
             {
                 Directory.CreateDirectory(ExportDirectory);
-                File.WriteAllText(Path.Combine(ExportDirectory, "training-history.json"), TrainingHistoryStore.BuildJson());
-                File.WriteAllText(Path.Combine(ExportDirectory, "training-history.csv"), TrainingHistoryStore.BuildCsv());
+                WriteTextAtomic(Path.Combine(ExportDirectory, "training-history.json"), TrainingHistoryStore.BuildJson());
+                WriteTextAtomic(Path.Combine(ExportDirectory, "training-history.csv"), TrainingHistoryStore.BuildCsv());
                 LastExportPath = ExportDirectory;
             }
             catch (Exception exception)
@@ -356,20 +384,43 @@ namespace FpsPractice
             }
         }
 
+        private static void WriteTextAtomic(string path, string contents)
+        {
+            string temporaryPath = path + ".tmp";
+            File.WriteAllText(temporaryPath, contents, new System.Text.UTF8Encoding(false));
+            if (File.Exists(path))
+            {
+                File.Replace(temporaryPath, path, path + ".bak");
+            }
+            else
+            {
+                File.Move(temporaryPath, path);
+            }
+        }
+
         private void LoadHistory()
         {
             if (!persistenceEnabled) return;
+            if (TryLoadHistoryFile(Path.Combine(ExportDirectory, "training-history.json"))) return;
+            if (TryLoadHistoryFile(Path.Combine(ExportDirectory, "training-history.json.bak"))) return;
+            if (TryLoadHistoryFile(Path.Combine(LegacyExportDirectory, "training-history.json")))
+            {
+                SaveHistoryFiles(true);
+            }
+        }
+
+        private bool TryLoadHistoryFile(string path)
+        {
             try
             {
-                string path = Path.Combine(ExportDirectory, "training-history.json");
-                if (File.Exists(path))
-                {
-                    TrainingHistoryStore.LoadJson(File.ReadAllText(path));
-                }
+                if (!File.Exists(path)) return false;
+                TrainingHistoryStore.LoadJson(File.ReadAllText(path));
+                return true;
             }
             catch (Exception exception)
             {
-                Debug.LogWarning("Could not load training history: " + exception.Message, this);
+                Debug.LogWarning("Could not load training history from " + path + ": " + exception.Message, this);
+                return false;
             }
         }
     }

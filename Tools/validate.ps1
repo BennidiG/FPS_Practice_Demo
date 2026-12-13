@@ -23,7 +23,7 @@ function Read-Utf8([string]$Path) {
 $checks = 0
 try {
     $runtimeFiles = Get-ChildItem (Join-Path $root 'Assets\Scripts') -Filter '*.cs' -File -Recurse
-    Assert-True ($runtimeFiles.Count -eq 38) "Expected 38 runtime scripts, found $($runtimeFiles.Count)"
+    Assert-True ($runtimeFiles.Count -eq 42) "Expected 42 runtime scripts, found $($runtimeFiles.Count)"
     foreach ($file in $runtimeFiles) {
         [void](Read-Utf8 $file.FullName)
         Assert-True (Test-Path ($file.FullName + '.meta')) "Missing meta file for $($file.Name)"

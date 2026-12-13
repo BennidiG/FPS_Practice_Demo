@@ -2,100 +2,94 @@
 
 日期：2026-12-13
 
-## 执行方式
+## 执行方式与结果
 
-使用本机 Unity `6000.6.11f1` 的真实编辑器图形化 PlayMode，打开 `Assets/Scenes/SampleScene.unity`，由运行时驱动调用真实场景组件完成操作。
+使用 Unity `6000.6.11f1` 的真实图形化 PlayMode，以及独立 Windows Player，执行真实场景组件、PhysX、动画、uGUI、音频状态和文件导出。
 
-不是离线桩、不是只读静态检查，也不是只运行单元测试。
+- 编辑器图形化模拟：**51/51 通过**。
+- 独立 Player 60/120/144/240 FPS 模拟：每组 **47/47 通过**。
+- 不是离线桩，也不是只运行单元测试。
 
-## 模拟结果
-
-**38/38 项模拟检查通过，Unity 退出码 0。**
-
-覆盖：
+## 编辑器模拟覆盖
 
 - 场景引用、uGUI 页面和设置页；
-- 初始六目标池；
-- 真实 hitscan 命中、目标扣血、反应时间和目标复用；
-- 步枪切手枪、切枪装备时间、弹药消耗；
-- 手动换弹开始、实际换弹完成和弹匣恢复；
-- 暂停时训练时钟、目标位置和射击输入冻结；
-- 恢复训练；
+- 六目标池、真实 hitscan 命中、扣血、反应时间和复用；
+- ADS FOV、照门对齐和截图；
+- 枪声语音池上限；
+- 切枪、装备时间、弹药和换弹；
+- 暂停/恢复训练时钟、目标和射击；
 - uGUI 设置页打开/关闭；
-- 真实训练总结页面；
-- Dynamic Flick 开始、目标运动及暂停冻结；
-- Tracking 三目标场景；
-- Reaction 单目标场景和真实射击；
-- JSON/CSV 历史导出及文件存在性；
-- 训练结束后总结与射击拒绝；
-- 两张实际渲染截图。
+- Audio 页点击、音量滑条、FOV 滑条；
+- 画质、帧率、舒适度和左右手按钮；
+- 总结、Dynamic Flick、Tracking、Reaction；
+- JSON/CSV 导出、结束训练和射击拒绝；
+- 启动、ADS、设置和最终截图。
 
-## 模拟中发现并修复的问题
-
-1. **单样本百分位数越界**  
-   只有一次反应样本时，`TrainingAnalytics.Percentile` 会访问第二个元素，导致总结页面抛出 `ArgumentOutOfRangeException`。现在单样本直接返回该值，并补充 0.5/0.95 回归断言。
-
-2. **持久化测试污染**  
-   模拟实际导出历史后，测试创建 Session 时重新读入用户历史，导致测试数量断言失败。现在 `PersistenceEnabled=false` 同时禁止读取和写入，测试在 Session 激活前设置该状态，不删除用户历史文件。
-
-3. **模拟运行器生命周期**  
-   使用运行时 `Start()` 自动启动，避免编辑器域重载造成驱动未创建。
-
-4. **Unity 6000 空白层 YAML**  
-   空白层使用合法的 `- ''` 表示，避免把 YAML 列表项误清理为非法形式。
-
-## 实际性能采样
-
-采样来自 **Unity Editor 图形化 PlayMode**，包含启动和编辑器开销，不能直接当作独立 Player 帧率。
+## 编辑器性能采样
 
 | 指标 | 数值 |
 | --- | ---: |
-| 采样帧数 | 436 |
-| 帧时间 P50 | 7.28 ms |
-| 帧时间 P95 | 13.82 ms |
-| 帧时间 P99 | 20.18 ms |
-| 最差帧 | 774.59 ms |
-| >16.67 ms / >33.33 ms | 6 / 3 |
-| 托管内存差值 | 23,388,160 bytes |
+| 采样帧数 | 521 |
+| P50 | 7.87 ms |
+| P95 | 14.75 ms |
+| P99 | 28.51 ms |
+| 最差帧 | 792.72 ms |
+| >16.67 ms / >33.33 ms | 10 / 5 |
+| 托管内存差值 | 23,416,832 bytes |
 
-最差帧发生在编辑器启动/索引阶段，不是连续射击阶段。需要独立 Player 或 Unity Profiler 才能判断真实目标设备的帧率预算。
+编辑器启动/索引阶段包含在采样中，不能直接等同于独立 Player 帧率。
 
-日志中有一次 `UnityEditor.Search.SearchDatabase` 索引异常，堆栈属于 Unity 编辑器搜索系统，不来自训练脚本；模拟后续全部通过。
+## 独立 Player 性能采样
 
-## 历史导出
+每组均为真实独立 Player 的 `-simulate -simulationFps=<fps>` 运行，47/47 项检查通过。结果包含启动开销，目标 FPS 上限不是实际帧率保证。
 
-实际写入目录：
+| 目标 FPS | P50 | P95 | P99 | 最差帧 |
+| --- | ---: | ---: | ---: | ---: |
+| 60 | 16.67 ms | 16.67 ms | 39.25 ms | 218.64 ms |
+| 120 | 12.15 ms | 13.01 ms | 34.10 ms | 215.78 ms |
+| 144 | 12.14 ms | 12.96 ms | 36.65 ms | 240.94 ms |
+| 240 | 12.24 ms | 12.76 ms | 36.29 ms | 232.10 ms |
 
-`C:/Users/Cherry/AppData/LocalLow/DefaultCompany/FPS_Practice_Demo/FpsPractice`
+详细报告：`ValidationResults/gameplay-simulation-fps-*.txt`。
+
+## 过程中修复的问题
+
+1. **单样本百分位数越界**：单样本直接返回该值，并加入回归断言。
+2. **持久化测试污染**：禁用持久化时同时禁止读取和写入；测试在 Session 激活前配置。
+3. **模拟生命周期**：运行时 `Start()` 启动，避免编辑器域重载导致驱动未创建。
+4. **Unity 6000 YAML 空白层**：使用合法的 `- ''`，避免 Safe Mode。
+5. **动态靶受阻停顿**：增加多幅度、多方向、1.5 米脱离候选。
+6. **编辑器/Player 烘焙 API 差异**：烘焙设置通过 `#if UNITY_EDITOR` 隔离。
+7. **Player 启动场景**：`-simulate` 下从 StartScene 自动进入 SampleScene，正常启动不受影响。
+8. **性能报告元数据**：独立记录启动请求 FPS，避免设置恢复默认覆盖报告目标。
+
+## 实际历史导出
+
+当前 Player 导出目录：
+
+`C:/Users/Cherry/AppData/LocalLow/FpsPractice/FPS Practice Demo/FpsPractice`
+
+旧 `DefaultCompany/FPS_Practice_Demo/FpsPractice` 目录仍支持读取和迁移。
 
 验证文件：
 
 - `training-history.json`
 - `training-history.csv`
+- 原子替换临时文件和 `.bak` 备份机制。
 
-JSON 中包含本次模拟的 Reaction 场景。
+## 截图与复现
 
-## 截图
-
-- [启动场景截图](../ValidationResults/gameplay-simulation-start.png)
-- [最终场景截图](../ValidationResults/gameplay-simulation-final.png)
-
-截图由 Unity 实际渲染输出，供进一步人工视觉复核。
-
-## 复现命令
+- [启动截图](../ValidationResults/gameplay-simulation-start.png)
+- [ADS 截图](../ValidationResults/gameplay-simulation-ads.png)
+- [设置页截图](../ValidationResults/gameplay-simulation-settings.png)
+- [最终截图](../ValidationResults/gameplay-simulation-final.png)
 
 Unity 菜单：`FPS Practice/Run Gameplay Simulation`
 
-命令行：
+独立 Player：
 
 ```powershell
-$unity = 'C:\Program Files\Unity\Hub\Editor\6000.6.11f1\Editor\Unity.exe'
-$project = 'C:\Users\Cherry\Desktop\FPS_Practice_Demo'
-$arguments = @('-projectPath',$project,'-executeMethod','FpsPractice.EditorTools.GameplaySimulationRunner.RunGameplaySimulation','-logFile',"$project\ValidationResults\gameplay-simulation-unity.log")
-Start-Process -FilePath $unity -ArgumentList $arguments -Wait -PassThru
+.\Build\FPS_Practice_Demo\FPS_Practice_Demo.exe -simulate -simulationFps=120 -logFile .\ValidationResults\standalone-simulation-fps-120.log
 ```
 
-结果文件：
-
-- [模拟报告](../ValidationResults/gameplay-simulation.txt)
-- [Unity 日志](../ValidationResults/gameplay-simulation-unity.log)
+模拟输出：`ValidationResults/gameplay-simulation.txt` 和 `ValidationResults/gameplay-simulation-fps-*.txt`。

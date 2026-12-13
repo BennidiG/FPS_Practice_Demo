@@ -37,12 +37,16 @@ namespace UnityEngine
     }
     public class Coroutine { }
     public class Camera : Behaviour { public float fieldOfView { get; set; } }
-    public class AudioClip : Object { }
+    public class AudioClip : Object { public float length { get { return 1f; } } }
     public class AudioSource : Behaviour
     {
         public bool playOnAwake { get; set; }
         public float spatialBlend { get; set; }
-        public void PlayOneShot(AudioClip clip, float volume) { }
+        public bool isPlaying { get; set; }
+        public void PlayOneShot(AudioClip clip, float volume) { isPlaying = true; }
+        public void Stop() { isPlaying = false; }
+        public void Pause() { isPlaying = false; }
+        public void UnPause() { isPlaying = true; }
     }
     public class MaterialPropertyBlock
     {
@@ -51,12 +55,16 @@ namespace UnityEngine
     public class Light : Behaviour
     {
         public LightType type { get; set; }
+        public LightmapBakeType lightmapBakeType { get; set; }
+        public LightmappingMode lightmappingMode { get; set; }
         public LightShadows shadows { get; set; }
         public Color color { get; set; }
         public float intensity { get; set; }
         public float range { get; set; }
     }
     public enum LightType { Point }
+    public enum LightmapBakeType { Baked = 2, Mixed = 1, Realtime = 4 }
+    public enum LightmappingMode { Baked = 2, Mixed = 1, Realtime = 4 }
     public enum LightShadows { None }
     public class Font : Object { }
     public class TextMesh : Component
@@ -254,6 +262,7 @@ namespace UnityEngine
         public static Vector3 up { get { return new Vector3(0f, 1f, 0f); } }
         public static Vector3 down { get { return new Vector3(0f, -1f, 0f); } }
         public static Vector3 right { get { return new Vector3(1f, 0f, 0f); } }
+        public static Vector3 left { get { return new Vector3(-1f, 0f, 0f); } }
         public static Vector3 forward { get { return new Vector3(0f, 0f, 1f); } }
         public static Vector3 back { get { return new Vector3(0f, 0f, -1f); } }
         public float sqrMagnitude { get { return x * x + y * y + z * z; } }
@@ -342,7 +351,7 @@ namespace UnityEngine
         public static bool GetMouseButton(int button) { return false; }
         public static Vector2 mouseScrollDelta { get { return Vector2.zero; } }
     }
-    public enum KeyCode { None, Escape, R, T, LeftShift, LeftControl, C, Space, Alpha1, Alpha2, Q, E, J, F3, F4, F6, F7, F8, G }
+    public enum KeyCode { None, Escape, R, T, LeftShift, LeftControl, C, Space, Alpha1, Alpha2, Q, E, J, F3, F4, F6, F7, F8, F9, Delete, G }
 
     public static class Cursor { public static CursorLockMode lockState { get; set; } public static bool visible { get; set; } }
     public enum CursorLockMode { None, Locked }
@@ -354,7 +363,19 @@ namespace UnityEngine
         public static void SetInt(string key, int value) { }
         public static void Save() { }
     }
-    public static class Application { public static int targetFrameRate { get; set; } public static bool isPlaying { get; set; } public static bool isBatchMode { get; set; } public static void Quit() { } public static string persistentDataPath { get { return "Temp"; } } }
+    public static class QualitySettings
+    {
+        public static int vSyncCount { get; set; }
+        public static int pixelLightCount { get; set; }
+        public static float shadowDistance { get; set; }
+        public static int antiAliasing { get; set; }
+        public static int globalTextureMipmapLimit { get; set; }
+        public static int masterTextureLimit { get; set; }
+        public static bool realtimeReflectionProbes { get; set; }
+        public static void SetQualityLevel(int level, bool applyExpensiveChanges) { }
+    }
+
+    public static class Application { public static int targetFrameRate { get; set; } public static bool isPlaying { get; set; } public static bool isBatchMode { get; set; } public static bool isEditor { get; set; } public static void Quit() { } public static void Quit(int exitCode) { } public static string persistentDataPath { get { return "Temp"; } } }
     public class WaitForSeconds { public WaitForSeconds(float seconds) { } }
     public class WaitForEndOfFrame { }
     public static class ScreenCapture { public static void CaptureScreenshot(string path) { } }
@@ -441,13 +462,22 @@ namespace UnityEngine.Events
     {
         public void AddListener(UnityAction<T> action) { }
         public void RemoveListener(UnityAction<T> action) { }
+        public void Invoke(T value) { }
     }
 }
 
 namespace UnityEngine.EventSystems
 {
-    public class EventSystem : Behaviour { }
+    public class EventSystem : Behaviour { public static EventSystem current { get; set; } }
     public class StandaloneInputModule : Behaviour { }
+    public class PointerEventData { public PointerEventData(EventSystem eventSystem) { } }
+    public interface IPointerClickHandler { void OnPointerClick(PointerEventData data); }
+    public static class ExecuteEvents
+    {
+        public delegate void EventFunction<T>(T handler, PointerEventData data);
+        public static EventFunction<IPointerClickHandler> pointerClickHandler = delegate(IPointerClickHandler handler, PointerEventData data) { handler.OnPointerClick(data); };
+        public static void Execute<T>(GameObject target, PointerEventData data, EventFunction<T> functor) where T : class { }
+    }
 }
 
 namespace UnityEngine.UI
@@ -569,6 +599,6 @@ namespace UnityEngine.UI
 namespace UnityEngine.SceneManagement
 {
     public enum LoadSceneMode { Single }
-    public static class SceneManager { public static void LoadScene(string path, LoadSceneMode mode) { } }
+    public static class SceneManager { public static void LoadScene(string path) { } public static void LoadScene(string path, LoadSceneMode mode) { } }
     public static class SceneUtility { public static int GetBuildIndexByScenePath(string path) { return 0; } }
 }

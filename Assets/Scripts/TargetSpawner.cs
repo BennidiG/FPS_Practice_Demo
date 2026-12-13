@@ -69,6 +69,8 @@ namespace FpsPractice
             }
         }
 
+        public int MotionRecoveryCount { get; private set; }
+
         private float CurrentTime { get { return session != null ? session.TimeSeconds : Time.time; } }
         private SeededRandom Random { get { return session != null ? session.Random : fallbackRandom; } }
 
@@ -230,6 +232,7 @@ namespace FpsPractice
         public void ResetTargets()
         {
             pendingRespawns.Clear();
+            MotionRecoveryCount = 0;
             EnsurePoolSize(targetCount);
             for (int i = 0; i < targets.Count; i++)
             {
@@ -294,6 +297,11 @@ namespace FpsPractice
                     scenario.MoveSpeed, motionStates[i].Phase, time);
                 if (!IsMotionPositionValid(target, desired))
                 {
+                    desired = GetReachableMotionPosition(i, target, time);
+                }
+
+                if (!IsMotionPositionValid(target, desired))
+                {
                     continue;
                 }
 
@@ -305,6 +313,39 @@ namespace FpsPractice
             {
                 Physics.SyncTransforms();
             }
+        }
+
+        private Vector3 GetReachableMotionPosition(int index, ShootTarget target, float time)
+        {
+            MotionState state = motionStates[index];
+            float[] scales = { 0.75f, 0.5f, 0.25f, 0.1f };
+            Vector3[] escapeDirections = {
+                Vector3.zero,
+                Vector3.left * 1.5f, Vector3.right * 1.5f,
+                Vector3.up * 1.5f, Vector3.down * 1.5f,
+                Vector3.forward * 1.5f, Vector3.back * 1.5f
+            };
+            for (int i = 0; i < scales.Length; i++)
+            {
+                float scale = scales[i];
+                Vector3 offset = TargetTrajectory.Evaluate(
+                    scenario.Motion, Vector3.zero, scenario.AmplitudeX * scale, scenario.AmplitudeY * scale,
+                    scenario.MoveSpeed, state.Phase, time);
+                for (int direction = 0; direction < escapeDirections.Length; direction++)
+                {
+                    Vector3 adjustedOrigin = target.transform.position - offset + escapeDirections[direction];
+                    Vector3 candidate = adjustedOrigin + offset;
+                    if (IsMotionPositionValid(target, candidate))
+                    {
+                        state.Origin = adjustedOrigin;
+                        motionStates[index] = state;
+                        MotionRecoveryCount++;
+                        return candidate;
+                    }
+                }
+            }
+
+            return target.transform.position;
         }
 
         private bool IsMotionPositionValid(ShootTarget movingTarget, Vector3 desired)

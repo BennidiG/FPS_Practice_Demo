@@ -13,6 +13,8 @@ namespace FpsPractice.Tests.PlayMode
         private PracticeSession session;
         private Initialization settings;
         private WeaponController weapon;
+        private GameObject obstacleLeft;
+        private GameObject obstacleRight;
 
         [SetUp]
         public void SetUp()
@@ -43,6 +45,8 @@ namespace FpsPractice.Tests.PlayMode
             foreach (ShootTarget target in targets) Object.DestroyImmediate(target.gameObject);
             if (player != null) Object.DestroyImmediate(player);
             if (template != null) Object.DestroyImmediate(template);
+            if (obstacleLeft != null) Object.DestroyImmediate(obstacleLeft);
+            if (obstacleRight != null) Object.DestroyImmediate(obstacleRight);
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
@@ -81,6 +85,26 @@ namespace FpsPractice.Tests.PlayMode
             Vector3 paused = spawner.Targets[0].transform.position;
             yield return new WaitForSeconds(0.2f);
             Assert.AreEqual(paused, spawner.Targets[0].transform.position);
+        }
+        [UnityTest]
+        public IEnumerator DynamicTargets_RecoverFromBlockedTrajectory()
+        {
+            yield return new WaitForSeconds(0.1f);
+            ShootTarget target = spawner.Targets[0];
+            Vector3 center = target.transform.position;
+            obstacleLeft = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            obstacleLeft.layer = 10;
+            obstacleLeft.transform.position = center + Vector3.left * 0.7f;
+            obstacleLeft.transform.localScale = new Vector3(0.2f, 4f, 4f);
+            obstacleRight = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            obstacleRight.layer = 10;
+            obstacleRight.transform.position = center + Vector3.right * 0.7f;
+            obstacleRight.transform.localScale = new Vector3(0.2f, 4f, 4f);
+            Physics.SyncTransforms();
+
+            yield return new WaitForSeconds(0.65f);
+            Assert.GreaterOrEqual(spawner.MotionRecoveryCount, 1);
+            Assert.IsFalse(Physics.CheckSphere(target.transform.position, 0.65f, 1 << 10, QueryTriggerInteraction.Ignore));
         }
     }
 }

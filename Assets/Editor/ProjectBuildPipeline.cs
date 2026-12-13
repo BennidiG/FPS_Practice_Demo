@@ -24,12 +24,26 @@ namespace FpsPractice.EditorTools
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.None
             };
+            if (options.scenes.Length == 0)
+            {
+                throw new InvalidOperationException("No enabled scenes are configured for the build.");
+            }
+
             BuildReport report = BuildPipeline.BuildPlayer(options);
             if (report.summary.result != BuildResult.Succeeded)
             {
                 throw new InvalidOperationException("Windows build failed: " + report.summary.result);
             }
 
+            string buildInfo = "{\n" +
+                "  \"unityVersion\": \"" + Application.unityVersion + "\",\n" +
+                "  \"productName\": \"" + PlayerSettings.productName + "\",\n" +
+                "  \"companyName\": \"" + PlayerSettings.companyName + "\",\n" +
+                "  \"version\": \"" + PlayerSettings.bundleVersion + "\",\n" +
+                "  \"builtUtc\": \"" + DateTime.UtcNow.ToString("o") + "\",\n" +
+                "  \"sceneCount\": " + options.scenes.Length + "\n" +
+                "}\n";
+            File.WriteAllText(Path.Combine(Path.GetDirectoryName(outputPath), "BUILD_INFO.json"), buildInfo, new System.Text.UTF8Encoding(false));
             Debug.Log("Windows build succeeded: " + outputPath + " | " + report.summary.totalSize + " bytes");
         }
 
@@ -63,6 +77,9 @@ namespace FpsPractice.EditorTools
 
         private static void UpgradeSerializedSettings()
         {
+            PlayerSettings.companyName = "FpsPractice";
+            PlayerSettings.productName = "FPS Practice Demo";
+            PlayerSettings.bundleVersion = "1.0.0";
             string[] settingsPaths = {
                 "ProjectSettings/DynamicsManager.asset",
                 "ProjectSettings/Physics2DSettings.asset",

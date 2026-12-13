@@ -92,6 +92,7 @@ namespace FpsPractice
 
         public void OnFire(float recoilScale)
         {
+            if (settings != null && settings.ReducedRecoilVisual) return;
             recoilKick = Mathf.Min(0.12f, recoilKick + 0.025f * Mathf.Max(0.2f, recoilScale));
         }
 
@@ -102,6 +103,15 @@ namespace FpsPractice
                 ? new Vector3(0f, 0.005f, 0.52f)
                 : new Vector3(0f, 0.035f, 0.235f);
             return activeModel.transform.TransformPoint(localMuzzle);
+        }
+
+        public Vector3 GetSightPosition()
+        {
+            if (activeModel == null) return transform.position;
+            Vector3 localSight = currentKind == WeaponModelKind.Rifle
+                ? new Vector3(0f, 0.116f, -0.145f)
+                : new Vector3(0f, 0.085f, -0.168f);
+            return activeModel.transform.TransformPoint(localSight);
         }
 
         private void Update()
@@ -127,7 +137,7 @@ namespace FpsPractice
             bool canSway = settings == null || settings.CanUseGameplayInput;
             float mouseX = canSway ? Input.GetAxisRaw("Mouse X") : 0f;
             float mouseY = canSway ? Input.GetAxisRaw("Mouse Y") : 0f;
-            float swayReduction = 1f - aimBlend * 0.75f;
+            float swayReduction = settings != null && settings.ReducedSway ? 0f : 1f - aimBlend * 0.75f;
             swayX = Mathf.Lerp(swayX, -mouseX * swayAmount * swayReduction, blend);
             swayY = Mathf.Lerp(swayY, -mouseY * swayAmount * swayReduction, blend);
 
@@ -151,8 +161,8 @@ namespace FpsPractice
                 ? new Vector3(0.24f, -0.23f, 0.56f)
                 : new Vector3(0.25f, -0.22f, 0.45f);
             Vector3 adsPosition = currentKind == WeaponModelKind.Rifle
-                ? new Vector3(0f, -0.105f, 0.52f)
-                : new Vector3(0f, -0.12f, 0.42f);
+                ? new Vector3(0f, -0.116f, 0.52f)
+                : new Vector3(0f, -0.085f, 0.42f);
             Vector3 hipRotation = currentKind == WeaponModelKind.Rifle
                 ? new Vector3(0f, -3f, 0f)
                 : new Vector3(0f, -2f, 0f);
@@ -163,11 +173,15 @@ namespace FpsPractice
             Vector3 switchOffset = Vector3.down * ((1f - progress) * 0.28f);
             Vector3 reloadOffset = Vector3.down * reloadDip;
             Vector3 recoilOffset = Vector3.back * recoilKick;
-            activeModel.transform.localPosition = basePosition + switchOffset + reloadOffset + recoilOffset + bob;
+            float handedSign = settings != null && settings.LeftHandedView ? -1f : 1f;
+            activeModel.transform.localPosition = new Vector3(
+                (basePosition.x + switchOffset.x + reloadOffset.x + recoilOffset.x + bob.x) * handedSign,
+                basePosition.y + switchOffset.y + reloadOffset.y + recoilOffset.y + bob.y,
+                basePosition.z + switchOffset.z + reloadOffset.z + recoilOffset.z + bob.z);
             activeModel.transform.localRotation = Quaternion.Euler(
                 baseRotation.x + swayY + reloadDip * 65f,
-                baseRotation.y + swayX,
-                baseRotation.z - swayX * 0.5f);
+                (baseRotation.y + swayX) * handedSign,
+                (baseRotation.z - swayX * 0.5f) * handedSign);
             if (activeRig != null)
             {
                 WeaponAnimationState state = GetAnimationState(progress, speed);

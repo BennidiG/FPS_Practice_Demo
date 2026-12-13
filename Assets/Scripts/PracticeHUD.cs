@@ -5,7 +5,7 @@ namespace FpsPractice
     [DisallowMultipleComponent]
     public sealed class PracticeHUD : MonoBehaviour
     {
-        private const string ControlsText = "RMB ADS  1/2/Q switch  R reload  F3 mode  F4/T reset  F6 summary  F8 metrics  Esc";
+        private const string ControlsText = "RMB ADS  1/2/Q/E switch  R reload  F3 mode  F4/T reset  F6 summary  F8 metrics  F9 quality  Esc";
         [SerializeField] private bool performanceOnly;
 
         private PracticeSession session;
@@ -22,11 +22,8 @@ namespace FpsPractice
         private int lastAmmo = -1;
         private bool lastReloading;
         private bool lastSwitching;
+        private readonly FrameTimeTracker frameTimes = new FrameTimeTracker();
         private bool showPerformance;
-        private int frameCount;
-        private int framesOver33Ms;
-        private float elapsedTime;
-        private float worstFrameMs;
         private float performanceTextCountdown;
         private float trainingTextCountdown;
 
@@ -43,10 +40,7 @@ namespace FpsPractice
             if (Input.GetKeyDown(InputBindings.GetKey(InputAction.Performance)))
             {
                 showPerformance = !showPerformance;
-                frameCount = 0;
-                framesOver33Ms = 0;
-                elapsedTime = 0f;
-                worstFrameMs = 0f;
+                frameTimes.Reset();
                 performanceTextCountdown = 0f;
                 if (showPerformance)
                 {
@@ -56,11 +50,12 @@ namespace FpsPractice
             }
 
             float deltaTime = Time.unscaledDeltaTime;
-            frameCount++;
-            elapsedTime += deltaTime;
-            float frameMs = deltaTime * 1000f;
-            worstFrameMs = Mathf.Max(worstFrameMs, frameMs);
-            if (frameMs > 33.333f) framesOver33Ms++;
+            frameTimes.AddSample(deltaTime * 1000f);
+            if (settings != null && Input.GetKeyDown(InputBindings.GetKey(InputAction.QualityPreset)))
+            {
+                settings.CycleQualityPreset();
+                performanceTextCountdown = 0f;
+            }
 
             if (session == null || weapon == null) return;
             if (lastShots != session.ShotsFired || lastHits != session.TargetsHit)
@@ -102,12 +97,16 @@ namespace FpsPractice
                 if (performanceTextCountdown <= 0f)
                 {
                     performanceTextCountdown = 0.25f;
-                    float averageMs = frameCount > 0 ? elapsedTime * 1000f / frameCount : 0f;
+                    float p50 = frameTimes.GetPercentile(0.5f);
+                    float p95 = frameTimes.GetPercentile(0.95f);
+                    float p99 = frameTimes.GetPercentile(0.99f);
+                    float worstMs = frameTimes.GetWorst();
                     float respawnMs = targetSpawner != null ? targetSpawner.LastRespawnExecutionMs : 0f;
                     float worstRespawnMs = targetSpawner != null ? targetSpawner.WorstRespawnExecutionMs : 0f;
                     performanceText = string.Format(
-                        "Frame avg {0:0.00} ms | worst {1:0.00} ms | >33 ms {2}\nShot {3:0.000} ms | worst {4:0.000} ms\nRespawn {5:0.000} ms | worst {6:0.000} ms",
-                        averageMs, worstFrameMs, framesOver33Ms,
+                        "{0} | FPS {1} | Frame P50 {2:0.00} P95 {3:0.00} P99 {4:0.00} ms\nWorst {5:0.00} ms | >33 ms {6}\nShot {7:0.000} ms | worst {8:0.000} ms\nRespawn {9:0.000} ms | worst {10:0.000} ms",
+                        settings != null ? settings.CurrentQuality.ToString() : "High", settings != null ? settings.FrameRateLimit : 120,
+                        p50, p95, p99, worstMs, frameTimes.FramesOver33Ms,
                         weapon.LastShotExecutionMs, weapon.WorstShotExecutionMs,
                         respawnMs, worstRespawnMs);
                 }
@@ -147,7 +146,7 @@ namespace FpsPractice
 
             if (showPerformance)
             {
-                GUI.Label(new Rect(16f, 142f, 700f, 72f), performanceText);
+                GUI.Label(new Rect(16f, 142f, 1000f, 96f), performanceText);
             }
 
             Color previousColor = GUI.color;

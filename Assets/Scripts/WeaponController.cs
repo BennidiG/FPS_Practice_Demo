@@ -31,6 +31,7 @@ namespace FpsPractice
         private float defaultFieldOfView = 60f;
         private float aimBlend;
         private readonly SeededRandom fallbackRandom = new SeededRandom(12345);
+        private bool? aimOverride;
 
         public int CurrentIndex { get { return currentIndex; } }
         public int WeaponCount { get { return weapons != null ? weapons.Length : 0; } }
@@ -166,7 +167,9 @@ namespace FpsPractice
 
         private void UpdateAim(bool canUseInput)
         {
-            bool wantsAim = canUseInput && Input.GetMouseButton(1) && !IsSwitching && !IsReloading;
+            bool wantsAim = aimOverride.HasValue
+                ? aimOverride.Value && !IsSwitching && !IsReloading
+                : canUseInput && Input.GetMouseButton(1) && !IsSwitching && !IsReloading;
             aimBlend = Mathf.MoveTowards(aimBlend, wantsAim ? 1f : 0f, adsTransitionSpeed * Time.deltaTime);
             if (settings != null)
             {
@@ -191,6 +194,16 @@ namespace FpsPractice
             {
                 feedback.UpdateReloadProgress(CurrentState.GetReloadProgress(TimeNow));
             }
+        }
+
+        public void SetAimOverride(bool aiming)
+        {
+            aimOverride = aiming;
+        }
+
+        public void ClearAimOverride()
+        {
+            aimOverride = null;
         }
 
         public void BeginReload()
@@ -321,6 +334,7 @@ namespace FpsPractice
 
             currentIndex = 0;
             switchReadyTime = 0f;
+            aimOverride = null;
             aimBlend = 0f;
             if (viewCamera != null) viewCamera.fieldOfView = defaultFieldOfView;
             if (weaponView != null && CurrentDefinition != null) weaponView.SwitchTo(CurrentDefinition.Model);

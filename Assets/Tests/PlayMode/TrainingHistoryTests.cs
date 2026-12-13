@@ -37,6 +37,8 @@ namespace FpsPractice.Tests.PlayMode
             Assert.AreEqual(1, TrainingHistoryStore.Records.Count);
             Assert.AreEqual(2, TrainingHistoryStore.Records[0].shots);
             Assert.AreEqual(2, TrainingHistoryStore.Records[0].hits);
+            session.ClearHistory();
+            Assert.AreEqual(0, TrainingHistoryStore.Records.Count);
         }
     }
 }

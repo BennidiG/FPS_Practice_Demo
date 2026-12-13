@@ -107,6 +107,13 @@ namespace FpsPractice
                 CycleStandardPage();
             }
 
+            if (session != null && currentPage == TrainingUIPage.History && Input.GetKeyDown(InputBindings.GetKey(InputAction.ClearHistory)))
+            {
+                session.ClearHistory();
+                exportMessage = "History cleared.";
+                refreshCountdown = 0f;
+            }
+
             refreshCountdown -= Time.unscaledDeltaTime;
             if (refreshCountdown <= 0f)
             {
@@ -296,7 +303,8 @@ namespace FpsPractice
                 "CLOSE      Close this page and return to Live\n\n" +
                 "Live metrics refresh five times per second and stay\n" +
                 "clear of the center crosshair. History shows prior\n" +
-                "training records and the latest export path.";
+                "training records and the latest export path.\n" +
+                 "DELETE clears history while the History page is open.";
             Text body = CreateText("HelpBody", helpPage.transform, help, 20,
                 FontStyle.Normal, PrimaryTextColor, TextAnchor.UpperLeft,
                 new Vector2(32f, -122f), new Vector2(786f, 496f), false);

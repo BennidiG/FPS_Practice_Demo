@@ -141,6 +141,17 @@ namespace FpsPractice.Tests.EditMode
             Assert.AreEqual(1000f, AimSensitivity.SanitizeCountsPerCentimeter(5000f));
             Assert.AreEqual(1f, AimSensitivity.SanitizeCountsPerCentimeter(0f));
             Assert.AreEqual(AimSensitivity.CountsPerCentimeter, AimSensitivity.SanitizeCountsPerCentimeter(float.NaN));
+            Assert.AreEqual(120, QualityPresetController.SanitizeFrameRate(120));
+            Assert.AreEqual(144, QualityPresetController.SanitizeFrameRate(140));
+            Assert.AreEqual(60, QualityPresetController.SanitizeFrameRate(0));
+            FrameTimeTracker frameTimes = new FrameTimeTracker();
+            frameTimes.AddSample(1f);
+            frameTimes.AddSample(2f);
+            frameTimes.AddSample(3f);
+            Assert.AreEqual(2f, frameTimes.GetPercentile(0.5f), 0.001f);
+            Assert.AreEqual(3f, frameTimes.GetWorst(), 0.001f);
+            frameTimes.Reset();
+            Assert.AreEqual(0, frameTimes.SampleCount);
             Assert.AreEqual(5f, AimSensitivity.SanitizeCmPer360(0.01f));
             Assert.AreEqual(100f, AimSensitivity.SanitizeCmPer360(500f));
             Assert.AreEqual(30f, AimSensitivity.SanitizeCmPer360(float.NaN));
@@ -273,6 +284,9 @@ namespace FpsPractice.Tests.EditMode
         {
             InputBindings.SetKey(InputAction.Jump, KeyCode.J);
             Assert.AreEqual(KeyCode.J, InputBindings.GetKey(InputAction.Jump));
+            InputAction conflict;
+            Assert.IsFalse(InputBindings.TrySetKey(InputAction.Reload, KeyCode.J, out conflict));
+            Assert.AreEqual(InputAction.Jump, conflict);
             InputBindings.ResetToDefaults();
             Assert.AreEqual(KeyCode.Space, InputBindings.GetKey(InputAction.Jump));
         }

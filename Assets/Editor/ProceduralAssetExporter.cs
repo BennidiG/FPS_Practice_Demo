@@ -1,6 +1,9 @@
 using System.IO;
+using System;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using FpsPractice.Models;
 
 namespace FpsPractice.EditorTools
@@ -26,10 +29,42 @@ namespace FpsPractice.EditorTools
         [MenuItem("FPS Practice/Bake Range Lighting")]
         public static void BakeRangeLighting()
         {
-            if (!Lightmapping.isRunning)
+            Scene scene = EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity");
+            if (Lightmapping.isRunning)
             {
-                Lightmapping.Bake();
+                throw new InvalidOperationException("Lightmapping is already running.");
             }
+
+            Lightmapping.giWorkflowMode = Lightmapping.GIWorkflowMode.OnDemand;
+            Lightmapping.Bake();
+            EditorSceneManager.SaveScene(scene, scene.path);
+            AssetDatabase.SaveAssets();
+            Debug.Log("Range lighting bake completed. Lightmaps: " + LightmapSettings.lightmaps.Length);
+        }
+
+        [MenuItem("FPS Practice/Validate Range Lighting")]
+        public static void ValidateRangeLighting()
+        {
+            EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity");
+            int lightmapCount = LightmapSettings.lightmaps.Length;
+            if (lightmapCount == 0)
+            {
+                throw new InvalidOperationException("No baked lightmaps were produced.");
+            }
+
+            int bakedProbeCount = 0;
+            ReflectionProbe[] probes = UnityEngine.Object.FindObjectsByType<ReflectionProbe>(FindObjectsSortMode.None);
+            foreach (ReflectionProbe probe in probes)
+            {
+                if (probe.bakedTexture != null) bakedProbeCount++;
+            }
+
+            if (bakedProbeCount == 0)
+            {
+                throw new InvalidOperationException("No baked reflection probe was produced.");
+            }
+
+            Debug.Log("Range lighting validation passed. Lightmaps: " + lightmapCount + ", baked reflection probes: " + bakedProbeCount);
         }
 
         private static void SaveMesh(Mesh mesh, string fileName)
@@ -39,7 +74,7 @@ namespace FpsPractice.EditorTools
             if (existing != null)
             {
                 EditorUtility.CopySerialized(mesh, existing);
-                Object.DestroyImmediate(mesh);
+                UnityEngine.Object.DestroyImmediate(mesh);
             }
             else
             {
