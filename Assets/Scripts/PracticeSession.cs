@@ -49,6 +49,7 @@ namespace FpsPractice
         public float P95TtkMs { get { return metrics.P95TtkMs; } }
         public float MousePathEfficiency { get { return metrics.MousePathEfficiency; } }
         public float TrackingTimeRatio { get { return trackingTime > 0f ? onTargetTime / trackingTime : 0f; } }
+        public string WeaponStatsSummary { get { return metrics.BuildWeaponSummaryText(); } }
         private string lastExportPath = string.Empty;
         public string LastExportPath { get { return lastExportPath; } private set { lastExportPath = value; } }
         public bool PersistenceEnabled { get { return persistenceEnabled; } set { persistenceEnabled = value; } }
@@ -60,7 +61,8 @@ namespace FpsPractice
                     + "Reaction median/P95: " + MedianReactionMs.ToString("0") + " / " + P95ReactionMs.ToString("0") + " ms\n"
                     + "TTK median/P95: " + MedianTtkMs.ToString("0") + " / " + P95TtkMs.ToString("0") + " ms\n"
                     + "Mouse path efficiency: " + (MousePathEfficiency * 100f).ToString("0.0") + "%\n"
-                    + "Tracking on-target: " + (TrackingTimeRatio * 100f).ToString("0.0") + "%";
+                    + "Tracking on-target: " + (TrackingTimeRatio * 100f).ToString("0.0") + "%"
+                    + (string.IsNullOrEmpty(WeaponStatsSummary) ? string.Empty : "\n" + WeaponStatsSummary);
             }
         }
         public string HistoryText
@@ -234,6 +236,23 @@ namespace FpsPractice
             metrics.RecordHit(result, Mathf.Max(0f, secondsSinceSpawn));
         }
 
+        public void RegisterShot(bool hit, string weaponName)
+        {
+            if (hit)
+            {
+                metrics.RecordHit(new TargetHitResult(TargetHitZone.Outer, 0, 0f, false, false), 0f, weaponName, -1f);
+            }
+            else
+            {
+                metrics.RecordMiss(weaponName, -1f);
+            }
+        }
+
+        public void RegisterShot(TargetHitResult result, float secondsSinceSpawn, string weaponName, float distance)
+        {
+            metrics.RecordHit(result, Mathf.Max(0f, secondsSinceSpawn), weaponName, distance);
+        }
+
         public void EndTraining()
         {
             IsRunning = false;
@@ -314,6 +333,7 @@ namespace FpsPractice
             target.ttkP95 = source.ttkP95;
             target.mousePathEfficiency = source.mousePathEfficiency;
             target.trackingTimeRatio = source.trackingTimeRatio;
+            target.weaponBreakdown = source.weaponBreakdown;
         }
 
         public string ExportTrainingData()

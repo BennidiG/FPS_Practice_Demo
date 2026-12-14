@@ -23,7 +23,7 @@ function Read-Utf8([string]$Path) {
 $checks = 0
 try {
     $runtimeFiles = Get-ChildItem (Join-Path $root 'Assets\Scripts') -Filter '*.cs' -File -Recurse
-    Assert-True ($runtimeFiles.Count -eq 42) "Expected 42 runtime scripts, found $($runtimeFiles.Count)"
+    Assert-True ($runtimeFiles.Count -eq 45) "Expected 45 runtime scripts, found $($runtimeFiles.Count)"
     foreach ($file in $runtimeFiles) {
         [void](Read-Utf8 $file.FullName)
         Assert-True (Test-Path ($file.FullName + '.meta')) "Missing meta file for $($file.Name)"
@@ -188,7 +188,8 @@ try {
     foreach ($relativePath in $runtimeFiles | ForEach-Object { $_.FullName }) {
         $content = Read-Utf8 $relativePath
         Assert-True (-not $content.Contains('int.Parse(')) "Unsafe int.Parse remains in $relativePath"
-        if ([System.IO.Path]::GetFileName($relativePath) -ne 'GameplaySimulationDriver.cs') {
+        if ([System.IO.Path]::GetFileName($relativePath) -ne 'GameplaySimulationDriver.cs' -and
+            [System.IO.Path]::GetFileName($relativePath) -ne 'InputAcceptanceDriver.cs') {
             Assert-True (-not $content.Contains('Debug.Log(')) "Per-frame debug logging remains in $relativePath"
         }
         Assert-True (-not $content.Contains('Destroy(hitInfo')) "Environment destruction remains in $relativePath"

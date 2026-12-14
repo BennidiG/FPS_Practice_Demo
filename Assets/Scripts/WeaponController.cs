@@ -276,11 +276,11 @@ namespace FpsPractice
                         targetSpawner.RespawnTarget(target);
                     }
 
-                    session.RegisterShot(result, TimeNow - spawnTime);
+                    session.RegisterShot(result, TimeNow - spawnTime, definition.DisplayName, hitInfo.distance);
                 }
                 else
                 {
-                    session.RegisterShot(false);
+                    session.RegisterShot(false, definition.DisplayName);
                 }
 
                 if (feedback != null)

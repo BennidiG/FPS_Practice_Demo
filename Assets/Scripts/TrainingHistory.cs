@@ -25,6 +25,7 @@ namespace FpsPractice
         public float ttkP95;
         public float mousePathEfficiency;
         public float trackingTimeRatio;
+        public string weaponBreakdown;
     }
 
     public static class TrainingHistoryStore
@@ -94,7 +95,7 @@ namespace FpsPractice
         public static string BuildCsv()
         {
             StringBuilder builder = new StringBuilder();
-            builder.AppendLine("scenario,weapon,utcTimestamp,seed,shots,hits,kills,score,bestStreak,accuracy,reactionMedian,reactionP95,ttkMedian,ttkP95,mousePathEfficiency,trackingTimeRatio");
+            builder.AppendLine("scenario,weapon,utcTimestamp,seed,shots,hits,kills,score,bestStreak,accuracy,reactionMedian,reactionP95,ttkMedian,ttkP95,mousePathEfficiency,trackingTimeRatio,weaponBreakdown");
             CultureInfo culture = CultureInfo.InvariantCulture;
 
             for (int i = 0; i < records.Count; i++)
@@ -117,7 +118,8 @@ namespace FpsPractice
                     record.ttkMedian.ToString("R", culture),
                     record.ttkP95.ToString("R", culture),
                     record.mousePathEfficiency.ToString("R", culture),
-                    record.trackingTimeRatio.ToString("R", culture)
+                    record.trackingTimeRatio.ToString("R", culture),
+                    EscapeCsv(record.weaponBreakdown)
                 };
                 builder.AppendLine(string.Join(",", fields));
             }

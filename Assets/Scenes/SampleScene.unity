@@ -923,6 +923,8 @@ GameObject:
   - component: {fileID: 963194243}
   - component: {fileID: 963194244}
   - component: {fileID: 963194245}
+  - component: {fileID: 963194246}
+  - component: {fileID: 963194247}
   m_Layer: 8
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -1321,6 +1323,30 @@ MonoBehaviour:
   RunOnStart: 0
   ResultSuffix:
   CaptureScreenshots: 1
+--- !u!114 &963194246
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 963194225}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d2c7a4f18e34b6e8c0a5d3f71b40028, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+--- !u!114 &963194247
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 963194225}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f7a9e3c61b44e2a9d5c0f18a3b40027, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &977860271
 GameObject:
   m_ObjectHideFlags: 0

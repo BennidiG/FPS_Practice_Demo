@@ -8,7 +8,9 @@ namespace FpsPractice
     {
         private void Start()
         {
-            if (Environment.CommandLine.IndexOf("-simulate", StringComparison.OrdinalIgnoreCase) < 0)
+            if (Environment.CommandLine.IndexOf("-simulate", StringComparison.OrdinalIgnoreCase) < 0 &&
+                Environment.CommandLine.IndexOf("-input-sim", StringComparison.OrdinalIgnoreCase) < 0 &&
+                Environment.CommandLine.IndexOf("-stress", StringComparison.OrdinalIgnoreCase) < 0)
             {
                 enabled = false;
                 return;

@@ -6,10 +6,10 @@
 
 已按顺序执行后续优化清单第 1–7 步，并完成实际 Unity、Player、离线及发布验证。
 
-- Unity 原生测试：**50/50 通过**（27 EditMode、23 PlayMode）。
-- 图形化编辑器模拟：**51/51 通过**。
+- Unity 原生测试：**52/52 个用例**（28 EditMode、24 PlayMode；其中 1 个仅渲染模式跳过）。
+- 图形化编辑器模拟：**52/52 通过**。
 - 独立 Player 60/120/144/240 FPS 模拟：每组 **47/47 通过**。
-- 五轮离线回归：每轮 **350 项**检查、21 个核心测试，全部通过。
+- 五轮离线回归：每轮 **368 项**检查、22 个核心测试，全部通过。
 - 发布流水线：**RELEASE VERIFICATION PASS**。
 - Windows x64 独立包和 `BUILD_INFO.json` 已生成。
 
@@ -128,6 +128,13 @@
 - `Build/FPS_Practice_Demo/FPS_Practice_Demo.exe`
 - `Build/FPS_Practice_Demo/BUILD_INFO.json`
 - `ValidationResults/release-verification.txt`
+
+## 本轮输入、稳态与统计增强
+
+- 新增真实首次渲染可见时间近似校准，并验证初始目标时间戳。
+- 新增按武器和距离分桶的反应时间、TTK 和命中率，写入 `weaponBreakdown`。
+- 独立 Player 连续射击 30 秒：稳态 P50/P95/P99 为 **12.10/12.43/12.57ms**，最差帧 **13.06ms**，无超过 16.67ms 的帧。
+- 真实 Windows 输入验收因系统锁屏被标记为 **BLOCKED**，解锁后可运行 `-input-sim`，详见 `Docs/INPUT_PERFORMANCE_ACCURACY_REPORT.md`。
 
 ## 仍需人工或后续设备完成的工作
 

@@ -175,7 +175,7 @@ namespace FpsPractice
                 ShootTarget target = targets[i];
                 if (target != null && target.gameObject.activeSelf && !target.HasVisibleTime)
                 {
-                    target.MarkVisible(CurrentTime);
+                    target.MarkVisibleIfRendered(Mathf.Max(0f, CurrentTime - Time.deltaTime));
                 }
             }
         }

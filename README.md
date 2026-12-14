@@ -148,14 +148,14 @@
 
 ### Unity 图形化模拟验证
 
-已在本机 Unity 6000.6.11f1 中运行真实图形化 PlayMode 模拟，**51/51 项检查通过**，包括实际射击、切枪、换弹、暂停、动态靶、uGUI 设置、总结和历史导出。独立 Player 在 60/120/144/240 FPS 下也分别通过 **47/47 项检查**。
+已在本机 Unity 6000.6.11f1 中运行真实图形化 PlayMode 模拟，**52/52 项检查通过**，包括实际射击、切枪、换弹、暂停、动态靶、uGUI 设置、总结和历史导出。独立 Player 在 60/120/144/240 FPS 下也分别通过 **47/47 项检查**。
 
 - 运行器：`Assets/Editor/GameplaySimulationRunner.cs`
 - 菜单：`FPS Practice/Run Gameplay Simulation`
 - 报告：`Docs/GAMEPLAY_SIMULATION_REPORT.md`
 - 截图：`ValidationResults/gameplay-simulation-start.png`、`ValidationResults/gameplay-simulation-final.png`
 
-模拟过程中额外修复了单样本百分位数越界和持久化测试隔离问题。
+模拟过程中额外修复了单样本百分位数越界、持久化测试隔离、真实首次渲染可见时间和按武器/距离统计问题。稳态性能与输入验收见 `Docs/INPUT_PERFORMANCE_ACCURACY_REPORT.md`。
 
 ## 验证
 
@@ -168,8 +168,8 @@ powershell -ExecutionPolicy Bypass -File Tools/validate-five-times.ps1
 每轮包含：
 
 1. 全部运行时代码编译。
-2. 21 个核心逻辑测试，覆盖灵敏度、随机种子、轨迹、命中区域、反应/TTK、百分位数、鼠标路径、历史导出、后坐力、键位和模型网格。
-3. 350 项资源、场景、引用、配置、音频和静态检查。
+2. 22 个核心逻辑测试，覆盖灵敏度、随机种子、轨迹、命中区域、反应/TTK、百分位数、鼠标路径、历史导出、后坐力、键位和模型网格。
+3. 368 项资源、场景、引用、配置、音频和静态检查。
 
 微基准：
 
@@ -179,7 +179,7 @@ powershell -ExecutionPolicy Bypass -File Tools/performance-benchmark.ps1
 
 ### Unity 原生验证
 
-工程包含 **50 个原生测试用例**（27 个 EditMode、23 个 PlayMode），包括：
+工程包含 **52 个原生测试用例**（28 个 EditMode、24 个 PlayMode），包括：
 
 - 暂停时换弹和 TrainingTime 停止；
 - 动态靶随训练时钟冻结；
@@ -195,7 +195,7 @@ powershell -ExecutionPolicy Bypass -File Tools/performance-benchmark.ps1
 powershell -ExecutionPolicy Bypass -File Tools/run-unity-tests.ps1 -UnityPath "<UnityEditor.exe 的完整路径>"
 ```
 
-本机已使用 **Unity 6000.6.11f1** 实际执行：EditMode **27/27**、PlayMode **23/23** 全部通过，并已成功生成 Windows x64 独立包。构建与迁移详情见 `Docs/UNITY_6000_MIGRATION.md`。
+本机已使用 **Unity 6000.6.11f1** 实际执行：EditMode **28/28**、PlayMode **23 通过、1 个仅渲染模式跳过**，并已成功生成 Windows x64 独立包。构建与迁移详情见 `Docs/UNITY_6000_MIGRATION.md`。
 
 性能面板使用 F8，显示滚动 P50/P95/P99 和帧预算；F9 切换 Low/Medium/High。详细数据见 `Docs/PERFORMANCE_REPORT.md`。靶场说明见 `Docs/RANGE_ENVIRONMENT.md`。
 

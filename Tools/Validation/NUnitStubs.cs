@@ -13,6 +13,7 @@ namespace NUnit.Framework
             if (actual <= expected) throw new Exception("Expected " + actual + " to be greater than " + expected);
         }
 
+        public static void IsNull(object value) { if (value != null) throw new Exception("Expected null but was " + value); }
         public static void IsTrue(bool condition)
         {
             if (!condition) throw new Exception("Expected true but got false");

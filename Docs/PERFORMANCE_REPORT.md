@@ -108,4 +108,4 @@ powershell -ExecutionPolicy Bypass -File Tools/performance-benchmark.ps1
 - 5 次运行时代码编译全部通过；
 - `git diff --check` 无空白错误。
 
-工程中的 50 个 Unity 原生测试已在 Unity 6000.6.11f1 中全部通过。实际性能验收仍应结合 Unity Profiler、F8 面板和连续射击测试。
+工程中的 52 个 Unity 原生测试已在 Unity 6000.6.11f1 中完成验证（其中 1 个仅渲染模式跳过）。实际性能验收仍应结合 Unity Profiler、F8 面板和连续射击测试。

@@ -46,6 +46,15 @@ namespace FpsPractice
             }
         }
 
+        public bool MarkVisibleIfRendered(float visibleTime)
+        {
+            if (HasVisibleTime) return true;
+            Renderer targetRenderer = GetComponentInChildren<Renderer>();
+            if (targetRenderer != null && !targetRenderer.isVisible) return false;
+            MarkVisible(visibleTime);
+            return true;
+        }
+
         public TargetHitResult ApplyDamage(float baseDamage, Vector3 worldHitPoint)
         {
             Vector3 localHitPoint = transform.InverseTransformPoint(worldHitPoint);

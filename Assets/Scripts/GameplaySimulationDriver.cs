@@ -19,6 +19,8 @@ namespace FpsPractice.EditorTools
         private int targetFpsForReport;
         private readonly StringBuilder report = new StringBuilder();
         private readonly List<float> frameTimes = new List<float>(8192);
+        private readonly FrameTimeTracker steadyFrameTimes = new FrameTimeTracker();
+        private float simulationStarted;
         private string resultsDirectory;
         private string phase = "Waiting for scene";
         private int checks;
@@ -51,6 +53,7 @@ namespace FpsPractice.EditorTools
             }
 
             managedStart = GC.GetTotalMemory(false);
+            simulationStarted = Time.realtimeSinceStartup;
             StartCoroutine(RunSimulation());
         }
 
@@ -60,6 +63,10 @@ namespace FpsPractice.EditorTools
             if (frameMs > 0f && frameMs < 1000f)
             {
                 frameTimes.Add(frameMs);
+                if (Time.realtimeSinceStartup - simulationStarted >= 2f)
+                {
+                    steadyFrameTimes.AddSample(frameMs);
+                }
                 if (frameMs > 16.667f) framesOver16Ms++;
                 if (frameMs > 33.333f) framesOver33Ms++;
             }
@@ -113,6 +120,7 @@ namespace FpsPractice.EditorTools
             Check(spawner.ActiveTargetCount == 6, "Initial target pool contains six active targets");
 
             yield return Capture("gameplay-simulation-start.png");
+            Check(spawner.Targets[0].HasVisibleTime, "Initial target receives a rendered-visible timestamp");
 
             phase = "Static flick shooting";
             ShootTarget target = spawner.Targets[0];
@@ -305,6 +313,9 @@ namespace FpsPractice.EditorTools
             report.AppendLine("Frames sampled: " + frameTimes.Count);
             report.AppendLine("Frame P50/P95/P99 ms: " + TrainingAnalytics.Percentile(frameTimes, 0.5f).ToString("0.00") + " / " + TrainingAnalytics.Percentile(frameTimes, 0.95f).ToString("0.00") + " / " + TrainingAnalytics.Percentile(frameTimes, 0.99f).ToString("0.00"));
             report.AppendLine("Worst frame ms: " + TrainingAnalytics.Percentile(frameTimes, 1f).ToString("0.00"));
+            report.AppendLine("Steady samples after 2s warmup: " + steadyFrameTimes.SampleCount);
+            report.AppendLine("Steady P50/P95/P99 ms: " + steadyFrameTimes.GetPercentile(0.5f).ToString("0.00") + " / " + steadyFrameTimes.GetPercentile(0.95f).ToString("0.00") + " / " + steadyFrameTimes.GetPercentile(0.99f).ToString("0.00"));
+            report.AppendLine("Steady worst frame ms: " + steadyFrameTimes.GetWorst().ToString("0.00"));
             report.AppendLine("Frames >16.67ms / >33.33ms: " + framesOver16Ms + " / " + framesOver33Ms);
             report.AppendLine("Managed GC memory delta bytes: " + (GC.GetTotalMemory(false) - managedStart));
             report.AppendLine("History directory: " + exportDirectory);

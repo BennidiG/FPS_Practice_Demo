@@ -124,8 +124,9 @@ namespace UnityEngine
         public void RecalculateBounds() { }
         public void RecalculateTangents() { }
     }
+    public class Renderer : Component { public bool isVisible { get; set; } }
     public class MeshFilter : Component { public Mesh sharedMesh { get; set; } }
-    public class MeshRenderer : Component
+    public class MeshRenderer : Renderer
     {
         public Material[] sharedMaterials { get; set; }
         public Material sharedMaterial
@@ -222,6 +223,7 @@ namespace UnityEngine
         public Collider collider { get; set; }
         public Vector3 point { get; set; }
         public Vector3 normal { get; set; }
+        public float distance { get; set; }
     }
 
     public static class Physics
@@ -345,6 +347,8 @@ namespace UnityEngine
     public static class Input
     {
         public static float GetAxisRaw(string name) { return 0f; }
+        public static float GetAxis(string name) { return 0f; }
+        public static Vector3 mousePosition { get { return Vector3.zero; } }
         public static bool GetKeyDown(KeyCode key) { return false; }
         public static bool GetKey(KeyCode key) { return false; }
         public static bool GetMouseButtonDown(int button) { return false; }
@@ -375,7 +379,7 @@ namespace UnityEngine
         public static void SetQualityLevel(int level, bool applyExpensiveChanges) { }
     }
 
-    public static class Application { public static int targetFrameRate { get; set; } public static bool isPlaying { get; set; } public static bool isBatchMode { get; set; } public static bool isEditor { get; set; } public static void Quit() { } public static void Quit(int exitCode) { } public static string persistentDataPath { get { return "Temp"; } } }
+    public static class Application { public static int targetFrameRate { get; set; } public static bool isPlaying { get; set; } public static bool isBatchMode { get; set; } public static bool isEditor { get; set; } public static bool isFocused { get; set; } public static void Quit() { } public static void Quit(int exitCode) { } public static string persistentDataPath { get { return "Temp"; } } }
     public class WaitForSeconds { public WaitForSeconds(float seconds) { } }
     public class WaitForEndOfFrame { }
     public static class ScreenCapture { public static void CaptureScreenshot(string path) { } }

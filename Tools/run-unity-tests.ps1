@@ -27,8 +27,9 @@ foreach ($platform in @('EditMode', 'PlayMode')) {
 
     [xml]$report = [System.IO.File]::ReadAllText($xml)
     $failed = [int]$report.'test-run'.failed
-    if ($failed -ne 0 -or $report.'test-run'.result -ne 'Passed') {
+    $result = [string]$report.'test-run'.result
+    if ($failed -ne 0 -or ($result -ne 'Passed' -and $result -ne 'Skipped:Ignored')) {
         throw "Unity $platform tests failed. See $xml and $log"
     }
-    Write-Output "$platform PASS: total=$($report.'test-run'.total), passed=$($report.'test-run'.passed)"
+    Write-Output "$platform PASS: total=$($report.'test-run'.total), passed=$($report.'test-run'.passed), skipped=$($report.'test-run'.skipped)"
 }

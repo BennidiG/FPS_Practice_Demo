@@ -8,6 +8,7 @@ namespace FpsPractice
         private readonly List<float> reactionTimes = new List<float>();
         private readonly List<float> killTimes = new List<float>();
         private readonly int[] zoneHits = new int[6];
+        private readonly Dictionary<string, TrainingWeaponStats> weaponStats = new Dictionary<string, TrainingWeaponStats>();
 
         public int Shots { get; private set; }
         public int Hits { get; private set; }
@@ -28,13 +29,14 @@ namespace FpsPractice
         public float P95TtkMs { get { return TrainingAnalytics.Percentile(killTimes, 0.95f); } }
         public float MousePathEfficiency { get; private set; }
 
-        public void RecordMiss()
+        public void RecordMiss(string weaponName = "", float distance = -1f)
         {
             Shots++;
             CurrentStreak = 0;
+            GetOrAddWeapon(weaponName).RecordMiss(distance);
         }
 
-        public void RecordHit(TargetHitResult result, float secondsSinceSpawn)
+        public void RecordHit(TargetHitResult result, float secondsSinceSpawn, string weaponName = "", float distance = -1f)
         {
             Shots++;
             Hits++;
@@ -42,6 +44,7 @@ namespace FpsPractice
             CurrentStreak++;
             BestStreak = BestStreak < CurrentStreak ? CurrentStreak : BestStreak;
             zoneHits[(int)result.Zone]++;
+            GetOrAddWeapon(weaponName).RecordHit(result, secondsSinceSpawn, distance);
 
             if (result.FirstHit)
             {
@@ -55,6 +58,57 @@ namespace FpsPractice
                 LastTtkMs = secondsSinceSpawn * 1000f;
                 killTimes.Add(LastTtkMs);
             }
+        }
+
+        public TrainingWeaponStats GetWeaponStats(string weaponName)
+        {
+            TrainingWeaponStats stats;
+            return weaponStats.TryGetValue(string.IsNullOrEmpty(weaponName) ? "Unknown" : weaponName, out stats) ? stats : null;
+        }
+
+        public string BuildWeaponSummaryText()
+        {
+            if (weaponStats.Count == 0) return string.Empty;
+            List<string> names = new List<string>(weaponStats.Keys);
+            names.Sort(System.StringComparer.Ordinal);
+            StringBuilder builder = new StringBuilder();
+            for (int i = 0; i < names.Count; i++)
+            {
+                TrainingWeaponStats stats = weaponStats[names[i]];
+                builder.Append(stats.WeaponName);
+                builder.Append(": ");
+                builder.Append(stats.Hits);
+                builder.Append("/");
+                builder.Append(stats.Shots);
+                builder.Append(" hits (");
+                builder.Append((stats.Accuracy * 100f).ToString("0.0"));
+                builder.Append("%) | C/M/L ");
+                builder.Append((stats.GetDistanceAccuracy(0) * 100f).ToString("0"));
+                builder.Append("/");
+                builder.Append((stats.GetDistanceAccuracy(1) * 100f).ToString("0"));
+                builder.Append("/");
+                builder.Append((stats.GetDistanceAccuracy(2) * 100f).ToString("0"));
+                builder.Append("% | R ");
+                builder.Append(stats.ReactionMedian.ToString("0"));
+                builder.Append(" ms | TTK ");
+                builder.Append(stats.TtkMedian.ToString("0"));
+                builder.AppendLine(" ms");
+            }
+
+            return builder.ToString();
+        }
+
+        private TrainingWeaponStats GetOrAddWeapon(string weaponName)
+        {
+            string key = string.IsNullOrEmpty(weaponName) ? "Unknown" : weaponName;
+            TrainingWeaponStats stats;
+            if (!weaponStats.TryGetValue(key, out stats))
+            {
+                stats = new TrainingWeaponStats(key);
+                weaponStats.Add(key, stats);
+            }
+
+            return stats;
         }
 
         public int GetZoneHits(TargetHitZone zone)
@@ -106,7 +160,8 @@ namespace FpsPractice
                 ttkMedian = MedianTtkMs,
                 ttkP95 = P95TtkMs,
                 mousePathEfficiency = MousePathEfficiency,
-                trackingTimeRatio = 0f
+                trackingTimeRatio = 0f,
+                weaponBreakdown = BuildWeaponSummaryText()
             };
         }
 
@@ -120,6 +175,12 @@ namespace FpsPractice
             builder.AppendLine("TTK avg/best: " + AverageTtkMs.ToString("0") + " / " + BestTtkMs.ToString("0") + " ms");
             builder.AppendLine("Bullseye: " + zoneHits[0] + "   Critical: " + zoneHits[1] + "   Inner: " + zoneHits[2]);
             builder.AppendLine("Outer: " + zoneHits[3] + "   Rim: " + zoneHits[4] + "   Frame: " + zoneHits[5]);
+            string weaponSummary = BuildWeaponSummaryText();
+            if (!string.IsNullOrEmpty(weaponSummary))
+            {
+                builder.AppendLine("WEAPON BREAKDOWN");
+                builder.Append(weaponSummary);
+            }
             builder.AppendLine("F6 close   F4 restart   F3 next scenario");
             return builder.ToString();
         }
@@ -137,6 +198,7 @@ namespace FpsPractice
             MousePathEfficiency = 0f;
             reactionTimes.Clear();
             killTimes.Clear();
+            weaponStats.Clear();
             for (int i = 0; i < zoneHits.Length; i++)
             {
                 zoneHits[i] = 0;

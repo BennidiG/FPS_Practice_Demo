@@ -13,6 +13,7 @@ namespace FpsPractice.EditorTools
             EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity");
             GameObject driverObject = new GameObject("Gameplay Simulation Driver");
             GameplaySimulationDriver driver = driverObject.AddComponent<GameplaySimulationDriver>();
+            driver.RunOnStart = true;
             driver.ExitEditorWhenDone = Environment.CommandLine.IndexOf("RunGameplaySimulation", StringComparison.OrdinalIgnoreCase) >= 0;
             EditorApplication.isPlaying = true;
         }

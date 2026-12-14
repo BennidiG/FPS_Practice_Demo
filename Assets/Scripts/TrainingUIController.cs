@@ -32,6 +32,7 @@ namespace FpsPractice
         public int PanelCount;
         public int ButtonCount;
         public GameObject SummaryPanel { get { return summaryPage; } }
+        public TrainingUIPage CurrentPage { get { return currentPage; } }
 
         private readonly List<Text> textElements = new List<Text>();
 
@@ -234,7 +235,7 @@ namespace FpsPractice
                 TextAnchor.UpperLeft, new Vector2(24f, -94f), new Vector2(530f, 26f), true);
             liveStatsText = CreateText("LiveStats", livePage.transform, string.Empty, 18,
                 FontStyle.Normal, PrimaryTextColor, TextAnchor.UpperLeft,
-                new Vector2(24f, -132f), new Vector2(530f, 108f), true);
+                new Vector2(24f, -132f), new Vector2(530f, 156f), true);
             liveStatsText.lineSpacing = 1.12f;
         }
 
@@ -430,6 +431,10 @@ namespace FpsPractice
                 session.MedianReactionMs, session.P95ReactionMs,
                 session.MedianTtkMs, session.P95TtkMs,
                 session.MousePathEfficiency * 100f, session.TrackingTimeRatio * 100f);
+            if (!string.IsNullOrEmpty(session.WeaponStatsSummary))
+            {
+                liveStatsText.text += "\n" + session.WeaponStatsSummary;
+            }
         }
 
         private void RefreshSummary()

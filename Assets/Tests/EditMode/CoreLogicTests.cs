@@ -292,6 +292,27 @@ namespace FpsPractice.Tests.EditMode
         }
 
         [Test]
+        public void TrainingWeaponStats_TracksWeaponAndDistance()
+        {
+            TrainingMetrics metrics = new TrainingMetrics();
+            metrics.RecordHit(new TargetHitResult(TargetHitZone.Outer, 25, 34f, false, true), 0.3f, "Rifle", 8f);
+            metrics.RecordHit(new TargetHitResult(TargetHitZone.Inner, 50, 25f, true, false), 0.4f, "Rifle", 18f);
+            metrics.RecordMiss("Sidearm", 30f);
+            TrainingWeaponStats stats = metrics.GetWeaponStats("Rifle");
+            Assert.AreEqual(2, stats.Shots);
+            Assert.AreEqual(2, stats.Hits);
+            Assert.AreEqual(1, stats.Kills);
+            Assert.AreEqual(1f, stats.GetDistanceAccuracy(0), 0.001f);
+            Assert.AreEqual(1f, stats.GetDistanceAccuracy(1), 0.001f);
+            Assert.AreEqual(0f, stats.GetDistanceAccuracy(2), 0.001f);
+            Assert.AreEqual(300f, stats.ReactionMedian, 0.001f);
+            Assert.AreEqual(400f, stats.TtkMedian, 0.001f);
+            Assert.IsTrue(metrics.BuildRecord("Test", "Rifle", 1).weaponBreakdown.Contains("Rifle"));
+            metrics.Reset();
+            Assert.IsNull(metrics.GetWeaponStats("Rifle"));
+        }
+
+        [Test]
         public void RangeMesh_HasAllMaterialsAndValidGeometry()
         {
             Mesh mesh = RangeModelFactory.Build();
